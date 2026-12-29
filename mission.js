@@ -132,7 +132,7 @@ function callAlly() {
     if(clearSpace(pos.x,pos.z)&&sees(player,{...pos,y:0}))break;
     pos=null;
   }
-  romelo=actor('Romelo',pos?.x??player.x,pos?.z??player.z,100);
+  romelo=actor('Ron',pos?.x??player.x,pos?.z??player.z,100);
   romelo.cool=2.9;
   mission.revive=2.3;
   player.shield=4;
@@ -163,7 +163,7 @@ function damage(enemy,n,byPlayer) {
   mission.left--;
   if(byPlayer) mission.kills++;
   const name=enemy.role==='elite'?'Marksman':'Scout';
-  tell(`${byPlayer?'Wella':'Romelo'}  /  ${name} down`,1.65);
+  tell(`${byPlayer?'Wella':'Ron'}  /  ${name} down`,1.65);
   sound('down');
   if(!mission.left) mission.finish=1.65;
 }

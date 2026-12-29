@@ -294,7 +294,7 @@ function poster(win) {
     const walk=reduced?0:Math.max(0,1-endingTime/1.7);
     fireworks(t,cam,fov);
     soldier(frame(world,center-.52,8,48-z,1.91), 'Wella',0,0,t,'rose');
-    soldier(frame(world,center+.52+walk*.95,8,48-z,-1.95),'Romelo',t*8,walk>0?.73:0,t,'rose');
+    soldier(frame(world,center+.52+walk*.95,8,48-z,-1.95),'Ron',t*8,walk>0?.73:0,t,'rose');
   } else {
     soldier(frame(world,center,8,48-z,-.93), 'Wella',0,0,t,'poster');
     chopper(frame(world,-8+sin(t*.21)*5,21+sin(t)*.6,-26,-1.96,-.13,-.15),t);
@@ -355,14 +355,14 @@ function drawHud() {
     const screen=friendly?allyTop:project([e.x,2.05,e.z]);
     if(!screen||screen[0]<25||screen[0]>cssWidth-25||screen[1]<0||screen[1]>cssHeight-20)continue;
     const [u,v,depth]=screen;
-    // A distant enemy's red marker must never identify Romelo as hostile.
+    // A distant enemy's red marker must never identify Ron as hostile.
     if(!friendly&&allyTop&&depth>allyTop[2]){
       const pxPerMeter=y*viewY/allyTop[2];
       const margin=e.hp<e.maxHP?23:7;
       if(abs(u-allyTop[0])<.47*pxPerMeter+margin&&
         v>allyTop[1]-font-20&&v<allyTop[1]+2.1*pxPerMeter+margin)continue;
     }
-    if(friendly)tag(`ROMELO  ${Math.ceil(distance(p,e))} m`,clamp(u,56,cssWidth-56),Math.max(30,v-11),'#6bffc1',font);
+    if(friendly)tag(`RON  ${Math.ceil(distance(p,e))} m`,clamp(u,56,cssWidth-56),Math.max(30,v-11),'#6bffc1',font);
     else if(depth>46||!sees(p,e))continue;
     else if(e.role==='elite')tag('MARKSMAN',u,v-14,'#ffae88',font);
     const c=friendly?'#69ffc3':'#ff3c31';

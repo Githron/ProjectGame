@@ -83,7 +83,7 @@ function rose(t,time) {
 
 // Pose in local space. Hero models get extra seams, webbing and equipment.
 function soldier(t,role,phase,stride,clock,pose='fight',flash=false) {
-  const wella=role==='Wella',ally=role==='Romelo',elite=role==='elite';
+  const wella=role==='Wella',ally=role==='Ron',elite=role==='elite';
   const hero=pose!=='fight', ending=pose==='rose';
   const shirt=wella?0x214548:ally?0x145960:elite?0x291f2c:0x563d36;
   const gear=wella?0x474f3e:ally?0x305445:elite?0x343140:0x4a3530;
