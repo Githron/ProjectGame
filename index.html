@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101e28">
+  <link rel="icon" href="data:,">
+  <title>Operation: Protect Wella</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="render.js"></script>
+  <script defer src="software.js"></script>
+  <script defer src="island.js"></script>
+  <script defer src="models.js"></script>
+  <script defer src="mission.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body data-screen="menu">
+  <img id="pano" src="sky.webp" alt="" hidden>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <path id="arrows" d="m3 3 8 9-8 9m10-18 8 9-8 9" stroke-width="4"/>
+      <g id="scope"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r=".6"/></g>
+      <g id="reload-icon"><path d="M20 10a8 8 0 1 0-1 7M21 4v7h-7"/></g>
+      <path id="bullet" d="M9 16V8l3-7 3 7v8zm0 2h6v4H9z" stroke-width="1.4" fill="currentColor"/>
+      <path id="sight" d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/>
+      <path id="rifle" fill="currentColor" stroke="none" d="M1 10h10l6-3h4V5h2V3h11v3h-3v1h17l1-3h2v4h7v3h-9v2H36l3 7-7 1-2-8h-6l-2 7h-5l1-7h-6l-9 5H1z"/>
+      <path id="pistol" fill="currentColor" stroke="none" d="M14 3h28V1h2v7h-3v3H29l-1 5h-6l-1 5h-9l4-12h-2zm10 8-1 3h4l.5-3z"/>
+      <g id="med"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="currentColor" stroke="none"/></g>
+      <path id="pin" d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z"/>
+    </defs>
+  </svg>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <canvas id="effects" aria-hidden="true"></canvas>
+  <main>
+    <section id="menu" aria-label="Start mission">
+      <h1><span class="op">Operation</span><span class="title">Protect<br><strong>Wella</strong></span></h1>
+      <div class="brief">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#pin"/></svg>Kestrel Bay
+        <i></i><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#scope"/></svg>6 hostiles
+      </div>
+      <button id="deploy" class="action" disabled><span>Preparing…</span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#arrows"/></svg></button>
+    </section>
+    <div id="tools">
+      <button id="guide" class="tool" title="How to play" aria-label="How to play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1.5-1 2m0 2v1"/></svg>
+      </button>
+      <button id="audio" class="tool" title="Sound" aria-label="Sound" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m-6 0 6-6"/></svg>
+      </button>
+      <button id="full" class="tool" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#sight"/></svg></button>
+    </div>
+    <section id="hud" aria-label="Mission" hidden>
+      <div id="look" aria-hidden="true"></div>
+      <div id="vitals">
+        <div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#med"/></svg> Wella <span id="hp">100</span></div>
+        <div id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div></div></div>
+        <div class="row" id="ally" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6q0 5 8 9 8-4 8-9V6Z"/><path d="m8 11 3 3 5-5"/></svg> Romelo</div>
+      </div>
+      <div id="remaining" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#scope"/></svg><span id="count">6 hostiles</span></div>
+      <button id="pause" class="tool" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M16 4v16" stroke-width="4"/></svg></button>
+      <div id="toast" role="status"></div>
+      <div id="radio" role="status" hidden><b>Romelo</b><span></span></div>
+      <div id="stick" role="group" aria-label="Drag to move"><div id="knob"></div></div>
+      <button id="fire" class="round" aria-label="Fire"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#bullet" transform="rotate(36 12 12)"/></svg></button>
+      <button id="aim" class="round" aria-label="Aim" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#scope"/></svg></button>
+      <button id="jump" class="round" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4" r="2" fill="currentColor"/><path d="m4 9 4-3 8 4 5-5M12 8l-3 7-5 4m6-6 6 2 2 6" stroke-width="2.6"/></svg></button>
+      <button id="reload" class="round" aria-label="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#reload-icon"/></svg></button>
+      <button id="swap" aria-label="Switch weapon">
+        <svg viewBox="0 0 60 24" aria-hidden="true"><use href="#rifle"/></svg>
+        <span id="ammo">30</span><span id="spare">/ 90</span>
+      </button>
+      <div id="hint">Drag to look &nbsp; · &nbsp; Hold to fire</div>
+      <p id="loading" hidden>Reloading</p>
+    </section>
+    <section id="ending" hidden aria-label="Victory">
+      <h2 tabindex="-1">Victory<span class="op">Wella &amp; Romelo</span></h2>
+      <div id="letter">
+        <p>Wella, you don’t have to fight every battle alone. In this game and in real life, I’ll always be by your side.</p>
+        <p>I love you, Wella.</p>
+        <p class="sign">Your husband, Romelo</p>
+        <button class="action" id="again">Play again <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#reload-icon"/></svg></button>
+      </div>
+    </section>
+    <p id="error" role="alert" hidden>The island couldn’t load. Reopen the complete game file in Chrome or another modern browser.</p>
+  </main>
+  <dialog id="help" aria-labelledby="help-title">
+    <h2 id="help-title">How to play</h2>
+    <p>Clear all six hostiles at Kestrel Bay. Red markers show enemy positions. Use cover between shots.</p>
+    <dl>
+      <dt>Move</dt><dd>Left stick or WASD. Drag the view to look around.</dd>
+      <dt>Fire</dt><dd>Hold the bullet or F. Drag the bullet to adjust your aim.</dd>
+      <dt>Aim</dt><dd>Tap the sight or Q to zoom. Space jumps.</dd>
+      <dt>Reload</dt><dd>Tap the circular arrow or R. Tap your weapon or X to switch.</dd>
+    </dl>
+    <div class="help-actions">
+      <button id="continue" class="action">Got it</button>
+      <button id="exit" hidden>End mission</button>
+    </div>
+  </dialog>
+</body>
+</html>
