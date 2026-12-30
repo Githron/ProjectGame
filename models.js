@@ -2,9 +2,9 @@
 const carbon=0x152029, steel=0x384852, strap=0x322e2b,brass=0xe99a32;
 
 function weapon(t,kind,detail=false) {
-  const pistol=kind==='pistol',sniper=kind==='sniper';
+  const pistol=kind==='pistol',sniper=kind==='sniper',shotgun=kind==='shotgun';
   const color=sniper?0x687659:0x3d4a50;
-  const length=pistol?.19:sniper?.86:.59;
+  const length=pistol?.19:sniper?.86:shotgun?.77:.59;
   const block=(x,y,z,w,h,d,c)=>box(t,x,y,z,w,h,d,c);
   const pipe=(y,z,l,r,c)=>tube(point(t,0,y,z),point(t,0,y,z-l),r,r,c,10);
   const grip=frame(t,0,-.085,.048,0,-.21);
@@ -17,6 +17,20 @@ function weapon(t,kind,detail=false) {
     block(0,.052,-.156,.012,.024,.016,0x1ffce68);
     pipe(.01,-.17,.02,.019,black);
     if(detail)for(let i=0;i<8;i++)block(0,.009,.06-i*.009,.066,.047,.004,carbon);
+  } else if(shotgun) {
+    block(0,0,0,.084,.105,.31,steel);
+    block(0,-.04,.235,.076,.117,.23,wood);
+    block(0,-.046,.352,.081,.134,.028,carbon);
+    pipe(.034,-.12,.65,.028,carbon);
+    pipe(-.031,-.12,.54,.024,steel);
+    block(0,-.035,-.325,.092,.076,.244,wood);
+    for(let i=0;i<9;i++)block(0,-.035,-.222-.025*i,.095,.079,.012,0x4e2b1c);
+    for(let i=0;i<4;i++){
+      barrel(t,.055,0,.066-.041*i,.018,.097,0xc73c24);
+      barrel(t,.055,.05,.066-.041*i,.019,.018,brass);
+    }
+    block(0,.075,-.725,.013,.03,.028,0x1ff8d19);
+    block(0,.056,.101,.074,.018,.04,black);
   } else {
     block(0,0,0,.074,.115,.325,carbon);
     block(0,.009,-.009,.081,.067,.305,color);
@@ -58,6 +72,40 @@ function weapon(t,kind,detail=false) {
     }
   }
   return point(t,0,.015,-length);
+}
+function grenadeModel(t){
+  stone(t,0,0,0,.102,.143,.102,0x617641,8);
+  barrel(t,0,.025,0,.1,.028,brass);
+  barrel(t,0,.124,0,.056,.08,iron);
+  box(t,.04,.177,0,.18,.033,.062,carbon);
+  box(t,.118,.069,0,.026,.205,.055,steel);
+}
+function lootCase(l){
+  const t=frame(world,l.x,0,l.z);
+  box(t,0,.18,0,1.42,.31,.72,0x253a3c);
+  box(t,0,.35,0,1.46,.085,.76,0x516458);
+  const tape=0x1ffbf2b;
+  for(const s of [-1,1]){
+    box(t,s*.54,.213,0,.102,.377,.77,tape);
+    box(t,0,.22,s*.369,.36,.1,.025,black);
+    box(t,0,.21,s*.387,.26,.048,.02,tape);
+  }
+  if(l.kind==='grenade'){
+    for(const s of [-1,1])grenadeModel(frame(t,s*.18,.54,0));
+  }else weapon(frame(t,.19,l.kind==='rifle'?.64:.56,0,-TAU/4),l.kind);
+}
+function renderGrenade(g){
+  const t=frame(world,...g.pos);
+  if(!g.exploded){
+    grenadeModel(t);
+    stone(t,0,.19,0,.056,.056,.056,0x1ff4718);
+    return;
+  }
+  const age=clamp(-g.fuse/.4,0,1),r=.22+age*2.9;
+  for(let i=0;i<11;i++){
+    const a=i*2.4,s=(.33+.7*(i%3))*(1-age*.75);
+    stone(t,r*cos(a),r*(.12+i*.13),r*sin(a),s,s*1.2,s,age>.4?ash:i%2?0x1ff9b19:0x1fff2b6,6);
+  }
 }
 function burst(t,pos,scale) {
   const p=frame(t,...pos);
@@ -245,4 +293,52 @@ function chopper(t,clock) {
     box(frame(t,.27,1.3,7.52,0,clock*14+i*TAU/4),0,0,0,.09,2.94,.18,paint);
   }
   box(t,0,2.47,7.86,.19,.18,.22,0x1ff3320);
+}
+
+function airdrop(d){
+  const age=d.age,red=0x1fa3a26,ivory=0x1fff1cc;
+  if(age<8){
+    const plane=frame(world,d.x+(age-4)*18,19,d.z,TAU/4);
+    stone(plane,0,0,-1,1.37,1.4,6.6,0x53635d,10);
+    stone(plane,0,.47,-5.1,.98,.64,1.69,carbon);
+    box(plane,0,.74,0,16,.32,2.7,0x59695f);
+    box(plane,0,1.5,4.85,.26,3.41,1.9,iron);
+    box(plane,0,1.88,4.55,6.1,.19,1.3,0x59695f);
+    for(const s of [-1,1]){
+      box(plane,s*7,.77,0,.74,.34,2.73,red);
+      for(const k of [2.5,5.1]){
+        tube(point(plane,s*k,.25,-1.81),point(plane,s*k,.25,.96),.55,.42,iron,9);
+        box(frame(plane,s*k,.25,-1.9,0,0,reduced?.45:age*12),0,0,0,.16,2.9,.08,carbon);
+      }
+    }
+  }
+  if(age<4)return;
+  const t=frame(world,d.x,d.y,d.z);
+  box(t,0,.58,0,1.63,1.14,1.63,0x23485b);
+  box(t,0,1.17,0,1.72,.22,1.72,red);
+  for(const s of [-1,1]){
+    box(t,.58*s,.66,0,.12,1.32,1.74,brass);
+    box(t,0,.66,.58*s,1.74,1.32,.12,brass);
+  }
+  for(let i=0;i<4;i++){
+    const a=frame(t,0,.56,0,i*TAU/4);
+    box(a,0,0,.83,.19,.62,.02,ivory);
+    box(a,0,0,.83,.62,.19,.02,ivory);
+  }
+  if(d.y>0){
+    const tilt=reduced?0:sin(age*1.9)*.1;
+    const canopy=frame(t,0,1.2,0,0,0,tilt);
+    const p=(i,r,h)=>point(canopy,r*cos(i*TAU/16),h,r*sin(i*TAU/16));
+    for(let i=0;i<16;i++){
+      const col=i%2?red:ivory;
+      const a=p(i,3.25,4.05),b=p(i+1,3.25,4.05),u=p(i,2.35,5.45),v=p(i+1,2.35,5.45);
+      face(a,b,v,col,u,true);face(u,v,p(i,0,6.05),col,null,true);
+      if(i%2)beam(p(i,.65,0),a,.033,.033,ivory);
+    }
+  }else{
+    for(let i=0;i<11;i++){
+      const f=((reduced?0:age*.32)+i/11)%1,r=.24+f*.72;
+      stone(t,.68+f*1.6+sin(i*7)*.29,1.3+f*5.8,.17*cos(i),r,r*1.38,r,i%2?0xd52428:0xf53121,6);
+    }
+  }
 }

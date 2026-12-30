@@ -25,6 +25,8 @@
       <path id="sight" d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/>
       <path id="rifle" fill="currentColor" stroke="none" d="M1 10h10l6-3h4V5h2V3h11v3h-3v1h17l1-3h2v4h7v3h-9v2H36l3 7-7 1-2-8h-6l-2 7h-5l1-7h-6l-9 5H1z"/>
       <path id="pistol" fill="currentColor" stroke="none" d="M14 3h28V1h2v7h-3v3H29l-1 5h-6l-1 5h-9l4-12h-2zm10 8-1 3h4l.5-3z"/>
+      <path id="sniper" fill="currentColor" stroke="none" d="M1 10h17V8h4V6h-5V2h17v4h-7v2h12v2h15V9h5v5h-5v-1H32v5h-7v-5h-4l-3 7h-5l2-7-14 6Z"/>
+      <path id="shotgun" fill="currentColor" stroke="none" d="M1 14l15-6h15V6h27v3H44v1h9v3H42v2H28v-2h-5l-2 7h-5l1-6-15 7z"/>
       <g id="med"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="currentColor" stroke="none"/></g>
       <path id="pin" d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z"/>
     </defs>
@@ -36,7 +38,7 @@
       <h1><span class="op">Operation</span><span class="title">Protect<br><strong>Wella</strong></span></h1>
       <div class="brief">
         <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#pin"/></svg>Kestrel Bay
-        <i></i><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#scope"/></svg>6 hostiles
+        <i></i><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#scope"/></svg>10 hostiles
       </div>
       <button id="deploy" class="action" disabled><span>Preparing…</span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#arrows"/></svg></button>
     </section>
@@ -54,29 +56,41 @@
       <div id="vitals">
         <div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#med"/></svg> Wella <span id="hp">100</span></div>
         <div id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div></div></div>
-        <div class="row" id="ally" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6q0 5 8 9 8-4 8-9V6Z"/><path d="m8 11 3 3 5-5"/></svg> Ron</div>
+        <div class="row" id="ally" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6q0 5 8 9 8-4 8-9V6Z"/><path d="m8 11 3 3 5-5"/></svg><span>Ron</span></div>
+        <div class="row" id="armor" hidden></div>
       </div>
-      <div id="remaining" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#scope"/></svg><span id="count">6 hostiles</span></div>
+      <div id="remaining" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#scope"/></svg><span id="count">10 hostiles</span></div>
       <button id="pause" class="tool" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M16 4v16" stroke-width="4"/></svg></button>
       <div id="toast" role="status"></div>
       <div id="radio" role="status" hidden><b>Ron</b><span></span></div>
       <div id="stick" role="group" aria-label="Drag to move"><div id="knob"></div></div>
       <button id="fire" class="round" aria-label="Fire"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#bullet" transform="rotate(36 12 12)"/></svg></button>
       <button id="aim" class="round" aria-label="Aim" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#scope"/></svg></button>
-      <button id="jump" class="round" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4" r="2" fill="currentColor"/><path d="m4 9 4-3 8 4 5-5M12 8l-3 7-5 4m6-6 6 2 2 6" stroke-width="2.6"/></svg></button>
+      <button id="frag" class="round" aria-label="Throw grenade" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(27 12 12)"><path d="M10 7V3h5v4M9 3h8l4 6M6 14h12M6 18h12M12 8v14"/><ellipse cx="12" cy="15" rx="7" ry="7.5"/><circle cx="6" cy="5" r="2.4"/></g></svg>
+        <span id="frags"></span>
+      </button>
+      <button id="jump" class="round" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4" r="2" fill="currentColor"/><path d="m4 9 4-3 8 4 5-5M12 8l-3 7-5 4m6-6 6 2 2 6" stroke-width="2.6"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 1v22M19 1v22M5 5h14M5 12h14M5 19h14" stroke-width="3"/></svg><span>Jump</span></button>
       <button id="reload" class="round" aria-label="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#reload-icon"/></svg></button>
       <button id="swap" aria-label="Switch weapon">
-        <svg viewBox="0 0 60 24" aria-hidden="true"><use href="#rifle"/></svg>
-        <span id="ammo">30</span><span id="spare">/ 90</span>
+        <span class="weapon"><svg viewBox="0 0 60 24" aria-hidden="true"><use href="#pistol"/></svg><span id="gun-name">Pistol</span></span>
+        <span id="ammo">12</span><span id="spare">/ 48</span>
       </button>
-      <div id="hint">Drag to look &nbsp; · &nbsp; Hold to fire</div>
+      <div id="hint">Walk to a gold case to loot</div>
       <p id="loading" hidden>Reloading</p>
+    </section>
+    <section id="defeat" hidden aria-label="Defeat">
+      <h2 tabindex="-1">Mission<br><strong>Failed</strong></h2>
+      <p id="cause"></p>
+      <p id="result"></p>
+      <button class="action" id="retry">Try again <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#reload-icon"/></svg></button>
+      <button id="back">Main menu</button>
     </section>
     <section id="ending" hidden aria-label="Victory">
       <h2 tabindex="-1">Victory<span class="op">Wella &amp; Ron</span></h2>
       <div id="letter">
         <p>Wella, you don’t have to fight every battle alone. In this game and in real life, I’ll always be by your side.</p>
-        <p>I love you, Wella.</p>
+        <p>Happy birthday, Wella. I love you.</p>
         <p class="sign">Your husband, Ron</p>
         <button class="action" id="again">Play again <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#reload-icon"/></svg></button>
       </div>
@@ -85,15 +99,19 @@
   </main>
   <dialog id="help" aria-labelledby="help-title">
     <h2 id="help-title">How to play</h2>
-    <p>Clear all six hostiles at Kestrel Bay. Red markers show enemy positions. Use cover between shots.</p>
+    <p>Clear 10 hostiles. Ron heals once. Zero HP ends the mission.</p>
     <dl>
-      <dt>Move</dt><dd>Left stick or WASD. Drag the view to look around.</dd>
-      <dt>Fire</dt><dd>Hold the bullet or F. Drag the bullet to adjust your aim.</dd>
-      <dt>Aim</dt><dd>Tap the sight or Q to zoom. Space jumps.</dd>
-      <dt>Reload</dt><dd>Tap the circular arrow or R. Tap your weapon or X to switch.</dd>
+      <dt>Move</dt><dd>Stick or WASD. Drag to look.</dd>
+      <dt>Fire</dt><dd>Hold the bullet or F. Sight or Q to zoom.</dd>
+      <dt>Loot</dt><dd>Walk to gold cases. Gun or X to switch.</dd>
+      <dt>Reload</dt><dd>Tap the arrow or R.</dd>
+      <dt>Grenade</dt><dd>Tap it or press G. Avoid the blast.</dd>
+      <dt>Jump</dt><dd>Jump or Space. At ladders, climb instead.</dd>
+      <dt>Airdrop</dt><dd>Gold diamond: armor, health and sniper.</dd>
     </dl>
     <div class="help-actions">
       <button id="continue" class="action">Got it</button>
+      <button id="mute" hidden>Mute</button>
       <button id="exit" hidden>End mission</button>
     </div>
   </dialog>

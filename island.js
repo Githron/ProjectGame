@@ -1,5 +1,6 @@
 'use strict';
-const blocks=[];
+const blocks=[],towers=[];
+const plaza={x:0,z:20};
 const sand=0xc39762,ash=0x3a4444,wood=0x81492f,iron=0x39474b,black=0x141c23;
 let seed=1987;
 function random() {
@@ -80,6 +81,7 @@ function shack(x,z,w,l,col,rot=0) {
 }
 function tower(x,z,h) {
   const t=frame(world,x,0,z);
+  towers.push({x,z,height:h+.16,ladder:{x,z:z+3.55}});
   for(let k=0;k<4;k++) {
     const a=frame(t,0,0,0,k*TAU/4);
     const p=(u,y)=>point(a,u,y,2.1);
@@ -89,26 +91,104 @@ function tower(x,z,h) {
       beam(p(2.1,i*h/2),p(-2.1,(i+1)*h/2),.135,.135,iron);
       box(a,0,(i+1)*h/2,2.1,4.3,.17,.16,iron);
     }
-    box(a,0,h+1.02,2.83,5.74,.07,.08,iron);
-    for(let j=-2.76;j<=2.8;j+=1.38) box(a,j,h+.54,2.83,.08,1.12,.08,iron);
-    box(a,-1.9,h+1.7,1.9,.2,3.3,.2,wood);
-    box(a,0,h+2.3,1.95,.12,1.9,.11,wood);
+    if(k)box(a,0,h+1.02,2.83,5.74,.07,.08,iron);
+    else for(const s of [-1,1])box(a,s*1.76,h+1.02,2.83,2.18,.07,.08,iron);
+    for(let j=-2;j<=2;j++)if(k||j)box(a,j*1.38,h+.54,2.83,.08,1.12,.08,iron);
+    box(a,-2.74,h+1.7,2.74,.16,3.3,.16,wood);
+    if(k)box(a,0,h+.47,2.81,5.5,.62,.09,0xc7843d);
   }
-  box(t,0,h,0,6,.32,6,iron);
-  box(t,0,h+.76,0,4,1.32,4,0xc7843d);
-  box(t,0,h+2.17,0,3.86,1.65,3.86,0x1d333c);
-  box(t,0,h+3.15,0,5,.29,5,0x8d3923);
+  wall(x,z,6,6,.32,iron,h-.16);
+  wall(x,z,6,6,.29,0x8d3923,h+3);
   box(t,0,h+3.4,0,4.25,.25,4.25,0xb54f29);
   barrel(t,.9,h+5.48,0,.06,4.3,iron);
   barrel(t,.9,h+7.7,0,.13,.29,0x1ff4111);
   for(let i=0;i<4;i++) box(t,.9,h+6.2+i*.28,0,2-i*.34,.04,.08,iron);
-  for(let i=0;i<h;i+=.47)box(t,0,i,2.24,.8,.065,.055,iron);
-  for(const a of [-1,1])box(t,.4*a,h/2,2.24,.08,h,.08,iron);
+  for(let i=.28;i<h;i+=.41)box(t,0,i,3.08,1.26,.077,.11,0xffc641);
+  for(const a of [-1,1]){
+    box(t,.64*a,h/2+.53,3.08,.11,h+1.06,.13,0xffa21b);
+    for(let i=.32;i<h;i+=2.05)box(t,.64*a,i,2.6,.075,.099,.96,iron);
+  }
   box(t,-2.65,h+2.9,2.47,.065,5.9,.065,black);
   for(let j=0;j<5;j++) {
     const f=frame(t,-2.91-j*.53,h+4.77+.16*sin(j*1.6),2.5+.16*cos(j),0,0,.23*cos(j*1.5));
     box(f,0,0,0,.59,1.42,.05,0xce3118);
     box(f,0,-.4,0,.59,.15,.06,0xffb31c);
+  }
+}
+function birthdayPlaza(){
+  const t=frame(world,0,0,plaza.z);
+  const gold=0x1ffbc36,cream=0x1fff3d6,red=0x1e1384d,mint=0x120d7b3;
+  const colors=[gold,red,mint,0x1ff82aa];
+  wall(0,plaza.z,8.8,.12,1.56,0x1193041,3.85);
+  for(const y of [3.93,5.33])box(t,0,y,0,8.83,.061,.14,gold);
+  for(const s of [-1,1]){
+    wall(s*4.48,plaza.z,.18,.18,6.16,wood);
+    stone(t,s*4.48,6.19,0,.17,.2,.17,gold);
+    for(const y of [1.1,3.84,5.33])box(t,s*4.48,y,0,.24,.13,.24,red);
+    for(let i=0;i<6;i++){
+      const x=s*(4.88+.41*cos(i*2.4)),y=3.14+i*.49,z=.52*sin(i*2.4);
+      beam(point(t,s*4.48,1.1,0),point(t,x,y-.34,z),.016,.016,cream);
+      stone(t,x,y,z,.36,.48,.36,colors[i%4],9);
+      stone(t,x-.12,y+.21,z+.23,.06,.095,.054,cream,5);
+    }
+  }
+  const wire=i=>point(t,(i-9)*.49,6.14-.53*sin(i*Math.PI/18),0);
+  for(let i=0;i<18;i++){
+    const a=wire(i),b=wire(i+1);
+    beam(a,b,.027,.027,black);
+    stone(world,a[0],a[1]-.09,a[2],.075,.107,.075,i%2?cream:gold,6);
+    face([a[0],3.83,plaza.z],[b[0],3.83,plaza.z],[(a[0]+b[0])/2,3.52,plaza.z],colors[i%4]);
+  }
+  const table=frame(t,3.25,0,-1.72);
+  wall(3.25,plaza.z-1.72,2.65,1.38,1,0xa82436);
+  box(table,0,.98,0,2.72,.11,1.45,cream);
+  for(let i=0;i<2;i++){
+    barrel(table,0,1.21+i*.32,0,.56-i*.17,.32,i?cream:0x1ff93a6,14);
+    barrel(table,0,1.34+i*.32,0,.58-i*.17,.075,i?red:cream,14);
+  }
+  for(let j=-1;j<=1;j++){
+    barrel(table,j*.19,1.83,0,.034,.27,gold);
+    stone(table,j*.19,2,0,.04,.083,.04,cream);
+  }
+  for(const s of [-1,1]){
+    const vase=frame(table,s*1.01,1.14,0);
+    barrel(vase,0,.03,0,.136,.29,0x1e6a32);
+    for(let i=-1;i<=1;i++){
+      const tip=point(vase,i*.14,.52-abs(i)*.09,i*.07);
+      beam(point(vase,0,.1,0),tip,.024,.024,0x366549);
+      stone(world,...tip,.11,.14,.11,red);
+    }
+  }
+  for(let i=0;i<3;i++){
+    const x=-3.85+i*.82,h=[.68,1.04,.52][i];
+    wall(x,plaza.z-1.75,.77,.77,h,colors[i+1]);
+    box(t,x,h/2,-1.75,.14,h+.03,.8,gold);
+    box(t,x,h,-1.75,.8,.04,.13,gold);
+    for(const s of [-1,1])stone(t,x+s*.095,h+.11,-1.75,.125,.095,.07,gold);
+  }
+}
+// Bake the local poster type into the mesh so both renderers can occlude it.
+function bannerLetters(){
+  const c=document.createElement('canvas');
+  c.width=550;c.height=44;
+  const ctx=c.getContext('2d'),text='HAPPY BIRTHDAY WELLA';
+  ctx.font='40px Anton, sans-serif';
+  ctx.fillText(text,0,40);
+  const alpha=ctx.getImageData(0,0,c.width,c.height).data;
+  const width=ctx.measureText(text).width,split=ctx.measureText('HAPPY BIRTHDAY ').width;
+  for(const s of [-1,1]){
+    const p=(x,y)=>[s*(x/width-.5)*8.16,5.12-y*.025,plaza.z+s*.077];
+    for(let y=0;y<c.height;y++){
+      let start=-1;
+      for(let x=0;x<c.width;x++){
+        if(alpha[(y*c.width+x)*4+3]>110){
+          if(start<0)start=x;
+        }else if(start>=0){
+          face(p(start,y),p(start,y+1),p(x,y+1),x>split?0x1ffc43a:0x1fff3d6,p(x,y));
+          start=-1;
+        }
+      }
+    }
   }
 }
 function palm(x,y,z,h,inside=false) {
@@ -171,6 +251,7 @@ function landscape() {
     }
   }
   tower(4,-9,10.4);tower(-33,19,8.2);tower(38,-40,9.2);
+  birthdayPlaza();
   shack(-14,15,12,10,0xffd295,1);
   shack(20,7,13,9,0xc7d7c7);
   shack(32,31,13,10,0xf5c589,3);
