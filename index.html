@@ -40,7 +40,7 @@
     <section id="menu" aria-label="Start mission">
       <h1><span class="op">Operation</span><span class="title">Protect<br><strong>Wella</strong></span></h1>
       <div class="brief">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#pin"/></svg>Kestrel Bay
+        <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#pin"/></svg>Bacolod Public Plaza
         <i></i><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#scope"/></svg>10 hostiles
       </div>
       <button id="deploy" class="action" disabled><span>Preparing…</span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#arrows"/></svg></button>
@@ -67,7 +67,7 @@
       <div id="remaining" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#scope"/></svg><span id="count">10 hostiles</span></div>
       <button id="pause" class="tool" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M16 4v16" stroke-width="4"/></svg></button>
       <div id="toast" role="status"></div>
-      <div id="radio" role="status" hidden><b>Ron</b><span></span></div>
+      <div id="radio" role="status" hidden><b>Ron</b><span lang="tl"></span></div>
       <div id="stick" role="group" aria-label="Drag to move"><div id="knob"></div></div>
       <button id="sprint" class="round" aria-label="Drag joystick to or above here to sprint" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 8-7 8 7m-16 7 8-7 8 7" stroke-width="3"/></svg>
@@ -91,6 +91,10 @@
       </button>
       <button id="jump" class="round" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4" r="2" fill="currentColor"/><path d="m4 9 4-3 8 4 5-5M12 8l-3 7-5 4m6-6 6 2 2 6" stroke-width="2.6"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 1v22M19 1v22M5 5h14M5 12h14M5 19h14" stroke-width="3"/></svg><span>Jump</span></button>
       <button id="reload" class="round" aria-label="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#reload-icon"/></svg></button>
+      <button id="drive" class="round" aria-label="Drive car" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l2-5h10l2 5m-15 0h16a1 1 0 0 1 1 1v5h-2v2h-2v-2H7v2H5v-2H3v-5a1 1 0 0 1 1-1Z"/><circle cx="7.5" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="16.5" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+        <span>Drive</span>
+      </button>
       <button id="swap" aria-label="Switch weapon">
         <span class="weapon"><svg viewBox="0 0 60 24" aria-hidden="true"><use href="#pistol"/></svg><span id="gun-name">Pistol</span></span>
         <span id="ammo">12</span><span id="spare">/ 48</span>
@@ -106,15 +110,14 @@
       <button id="back">Main menu</button>
     </section>
     <section id="ending" hidden aria-label="Victory">
-      <h2 tabindex="-1">Victory<span class="op">Wella &amp; Ron</span></h2>
-      <div id="letter">
-        <p>Wella, you don’t have to fight every battle alone. In this game and in real life, I’ll always be by your side.</p>
-        <p>Happy birthday, Wella. I love you.</p>
-        <p class="sign">Your husband, Ron</p>
+      <h2 tabindex="-1">Victory<span class="op">Bacolod Public Plaza</span></h2>
+      <div id="summary">
+        <p lang="tl">Ligtas na ang plaza, par!</p>
+        <p id="score"></p>
         <button class="action" id="again">Play again <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#reload-icon"/></svg></button>
       </div>
     </section>
-    <p id="error" role="alert" hidden>The island couldn’t load. Reopen the complete game file in Chrome or another modern browser.</p>
+    <p id="error" role="alert" hidden>The map couldn’t load. Reopen the complete game file in Chrome or another modern browser.</p>
   </main>
   <dialog id="help" aria-labelledby="help-title">
     <button id="edit-hud" class="tool edit"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#sliders"/></svg>Edit HUD</button>
@@ -130,6 +133,7 @@
       <dt>Grenade</dt><dd>Hold grenade or G to aim. Release to throw.</dd>
       <dt>Heal</dt><dd>Medkit or H: +50 HP at 40 HP or less.</dd>
       <dt>Jump</dt><dd>Jump or Space. Climb at ladders.</dd>
+      <dt>Drive</dt><dd>Car or E near vehicle. Stick or WASD to drive.</dd>
       <dt>Airdrop</dt><dd>Gold diamond: armor, HP and sniper.</dd>
     </dl>
     <div class="help-actions">
@@ -137,6 +141,7 @@
       <button id="mute" hidden>Mute</button>
       <button id="exit" hidden>End mission</button>
     </div>
+    <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</p>
     <section id="editor" hidden>
       <div class="edit-head">
         <h2 id="edit-title"><button id="move-editor" aria-label="Edit HUD: drag or use arrow keys to move"><svg viewBox="0 0 12 20" aria-hidden="true"><path stroke-width="3" stroke-linecap="round" d="M3 4h.1M9 4h.1M3 10h.1M9 10h.1M3 16h.1M9 16h.1"/></svg>Edit HUD</button></h2>

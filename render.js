@@ -123,7 +123,8 @@ function renderer(land) {
     uniform mat3 basis;
     uniform vec2 lens;
     uniform mat3 light;
-    vec3 shadowPos(vec3 p){return (p*light)*vec3(.014,.014,-.010);}
+    uniform vec3 shadowCenter;
+    vec3 shadowPos(vec3 p){return ((p-shadowCenter)*light)*vec3(.011,.011,-.008);}
   `;
   const shadow=program(common+`
     layout(location=0) in vec3 pos;
@@ -140,7 +141,7 @@ function renderer(land) {
     void main(){
       local=(pos-eye)*basis;
       float z=-local.z;
-      gl_Position=vec4(local.xy*lens,z*1.00025-.055,z);
+      gl_Position=vec4(local.xy*lens,z*1.00016-.055,z);
       col=paint;
       wp=pos;
       shadePos=shadowPos(pos)*.5+.5;
@@ -167,7 +168,7 @@ function renderer(land) {
       if(abs(wp.y)<.004){
         result+=(hash(floor(wp.xz*10.))-.5)*.04+(hash(floor(wp.xz*.9))-.5)*.022;
       }
-      float fog=smoothstep(5.,115.,length(local))*.80;
+      float fog=smoothstep(10.,225.,length(local))*.80;
       result=mix(result,vec3(.88,.78,.70),fog);
       pixel=vec4(result,1.);
     }
@@ -194,9 +195,9 @@ function renderer(land) {
     for(const k of keys)p[k]=gl.getUniformLocation(p,k);
     gl.uniformMatrix3fv(gl.getUniformLocation(p,'light'),false,[...shadowX,...shadowY,...sun]);
   }
-  uniforms(shadow,[]);
+  uniforms(shadow,['shadowCenter']);
   uniforms(sky,['basis','lens']);
-  uniforms(scene,['basis','lens','eye','weapon']);
+  uniforms(scene,['basis','lens','eye','weapon','shadowCenter']);
   gl.uniform1i(gl.getUniformLocation(scene,'shadows'),1);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
@@ -215,9 +216,32 @@ function renderer(land) {
   gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw Error('Shadow buffer unavailable');
 
-  const fixed=gl.createBuffer(),moving=gl.createBuffer(),hands=gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER,fixed);
-  gl.bufferData(gl.ARRAY_BUFFER,land,gl.STATIC_DRAW);
+  // Bucket static triangles into 128 m chunks so distant hubs skip draw calls.
+  const buckets=new Map(),moving=gl.createBuffer(),hands=gl.createBuffer();
+  for(let i=0;i<land.length;i+=21){
+    const cx=(land[i]+land[i+7]+land[i+14])/3,cz=(land[i+2]+land[i+9]+land[i+16])/3;
+    const key=`${Math.floor(cx/128)},${Math.floor(cz/128)}`;
+    let list=buckets.get(key);
+    if(!list)buckets.set(key,list=[]);
+    list.push(i);
+  }
+  const chunks=[];
+  for(const list of buckets.values()){
+    const data=new Float32Array(list.length*21);
+    let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity;
+    for(let k=0;k<list.length;k++){
+      const s=list[k],o=k*21;
+      for(let j=0;j<21;j++)data[o+j]=land[s+j];
+      for(let j=0;j<21;j+=7){
+        x0=Math.min(x0,land[s+j]);x1=Math.max(x1,land[s+j]);
+        z0=Math.min(z0,land[s+j+2]);z1=Math.max(z1,land[s+j+2]);
+      }
+    }
+    const buf=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+    chunks.push({buf,count:data.length,cx:(x0+x1)/2,cz:(z0+z1)/2,radius:.5*hypot(x1-x0,z1-z0)});
+  }
   gl.enableVertexAttribArray(0);
   gl.enableVertexAttribArray(1);
   function draw(data,count) {
@@ -225,6 +249,9 @@ function renderer(land) {
     gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);
     gl.vertexAttribPointer(1,4,gl.FLOAT,false,28,12);
     gl.drawArrays(gl.TRIANGLES,0,count/7);
+  }
+  function drawChunks(ox,oz,limit){
+    for(const c of chunks)if(hypot(c.cx-ox,c.cz-oz)-c.radius<limit)draw(c.buf,c.count);
   }
   function setView(p,basis,x,y) {
     gl.useProgram(p);
@@ -237,15 +264,17 @@ function renderer(land) {
     camera=cam;
     viewY=1/Math.tan(fov/2);
     viewX=viewY*canvas.height/canvas.width;
+    const scx=Math.round(cam[0][0]/2)*2,scz=Math.round(cam[0][2]/2)*2;
     gl.bindBuffer(gl.ARRAY_BUFFER,moving);
     gl.bufferData(gl.ARRAY_BUFFER,actors,gl.DYNAMIC_DRAW);
     gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
     gl.viewport(0,0,shadowSize,shadowSize);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(shadow);
+    gl.uniform3f(shadow.shadowCenter,scx,0,scz);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(1.3,2);
-    draw(fixed,land.length);draw(moving,actors.length);
+    drawChunks(scx,scz,120);draw(moving,actors.length);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.viewport(0,0,canvas.width,canvas.height);
@@ -253,9 +282,10 @@ function renderer(land) {
     setView(sky,cam,viewX,viewY);
     gl.drawArrays(gl.TRIANGLES,0,3);
     setView(scene,cam,viewX,viewY);
+    gl.uniform3f(scene.shadowCenter,scx,0,scz);
     gl.uniform3fv(scene.eye,cam[0]);
     gl.uniform1f(scene.weapon,0);
-    draw(fixed,land.length);draw(moving,actors.length);
+    drawChunks(cam[0][0],cam[0][2],240);draw(moving,actors.length);
     if(gun) {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       setView(scene,world,1.63*canvas.height/canvas.width,1.63);

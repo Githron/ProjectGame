@@ -81,7 +81,7 @@ function grenadeModel(t){
   box(t,.118,.069,0,.026,.205,.055,steel);
 }
 function lootCase(l){
-  const t=frame(world,l.x,0,l.z);
+  const t=frame(world,l.x,l.y||0,l.z);
   box(t,0,.18,0,1.42,.31,.72,0x253a3c);
   box(t,0,.35,0,1.46,.085,.76,0x516458);
   const tape=0x1ffbf2b;
@@ -123,23 +123,10 @@ function burst(t,pos,scale) {
   }
 }
 
-function rose(t,time) {
-  const p=(x,y,z)=>point(t,x,y,z);
-  tube(p(0,-.18,0),p(0,.215,0),.007,.006,0x23502b,5);
-  for(const s of [-1,1]) {
-    const y=s*.053;
-    face(p(0,y,0),p(.06*s,y+.084,.01),p(.138*s,y+.105,0),0x469438,p(.067*s,y+.023,-.018),true);
-  }
-  for(let i=0;i<12;i++) {
-    const a=frame(t,0,.255,0,time*.2+i*2.4,0,-.12-i*.036);
-    stone(a,.015+i*.005,0,0,.027,.064,.05,i%2?0xee1433:0xb10c2e,6);
-  }
-}
-
 // Pose in local space. Hero models get extra seams, webbing and equipment.
 function soldier(t,role,phase,stride,clock,pose='fight',flash=false) {
   const wella=role==='Wella',ally=role==='Ron',elite=role==='elite';
-  const hero=pose!=='fight', ending=pose==='rose';
+  const hero=pose!=='fight', ending=pose==='team';
   const shirt=wella?0x214548:ally?0x145960:elite?0x291f2c:0x563d36;
   const gear=wella?0x474f3e:ally?0x305445:elite?0x343140:0x4a3530;
   const trim=wella?0xd12c19:ally?0x12e1a4:0xdf2614;
@@ -261,7 +248,8 @@ function soldier(t,role,phase,stride,clock,pose='fight',flash=false) {
   for(const s of [-1,1]) {
     const shoulder=q(s*.249,1.394,.019);
     const elbow=ending?q(s*.304,1.134,-.081):q(s*.35,1.132,s<0?-.209:-.006);
-    const hand=ending?q(s*.22,ally&&s>0?1.24:.922,ally&&s>0?-.464:-.134):
+    const bump=ending&&(wella?s>0:s<0);
+    const hand=ending?(bump?q(s*.11,1.24,-.56):q(s*.22,.922,-.134)):
       q(.106,1.233+(hero?-.125:0),s<0?-.591:-.267);
     tube(shoulder,elbow,.113,.086,shirt);
     const arm=between(elbow,shoulder);
@@ -271,7 +259,6 @@ function soldier(t,role,phase,stride,clock,pose='fight',flash=false) {
     const wrist=between(elbow,hand);
     barrel(wrist,0,hypot(...sub(hand,elbow))*.33,0,.075,.056,strap);
     tube(hand,add(hand,[0,.078,0]),.071,.069,carbon,7);
-    if(ending && ally && s>0)rose(frame(world,...hand,.1,.13),clock);
   }
   if(!ending) {
     const rifle=frame(b,.106,hero?1.224:1.349,-.314,0,hero?-.255:0);
@@ -410,6 +397,25 @@ function airdrop(d){
     for(let i=0;i<11;i++){
       const f=((reduced?0:age*.32)+i/11)%1,r=.24+f*.72;
       stone(t,.68+f*1.6+sin(i*7)*.29,1.3+f*5.8,.17*cos(i),r,r*1.38,r,i%2?0xd52428:0xf53121,6);
+    }
+  }
+}
+// Front faces local -Z to match player yaw (0 = north, +PI/2 = east).
+function carModel(t,steer=0){
+  const body=0xcf4c30,glass=0x223c48,chrome=0xb2c5c3;
+  box(t,0,.78,0,2.05,.72,4.6,body);
+  box(t,0,1.4,.28,1.82,.64,2.35,glass);
+  box(t,0,1.76,.28,1.74,.14,2.25,0xf1e3c4);
+  box(t,0,.46,-2.31,2.08,.2,.16,chrome);
+  box(t,0,.46,2.31,2.08,.2,.16,chrome);
+  for(const s of [-1,1]){
+    box(t,s*.68,.84,-2.31,.42,.22,.08,0x1ffdc88);
+    box(t,s*.68,.84,2.31,.44,.22,.08,0x1ff3d2e);
+    box(t,s*.9,.78,.28,.12,.14,2.2,chrome);
+    for(const z of [-1.42,1.42]){
+      const w=frame(t,s*1.02,.42,z,z<0?steer*.45:0);
+      tube(point(w,-.14,0,0),point(w,.14,0,0),.41,.41,carbon,10);
+      tube(point(w,s*.14,0,0),point(w,s*.16,0,0),.22,.22,chrome,8);
     }
   }
 }

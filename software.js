@@ -12,10 +12,11 @@ function softwareRenderer(land) {
   let w,h,rgba,pixels,depth,cam,fx,fy,lightPass=false,hands=false;
   const mapSize=1152;
   const lightX=unit(cross([0,1,0],sun)),lightY=cross(sun,lightX);
-  const lightScale=mapSize/142;
+  // shortcut: static software shadow map covers the Plaza; rebake per district when full-city combat is added.
+  const lightScale=mapSize/276;
   const lightCamera=[[0,0,0],lightX,lightY,sun];
   const shadows=new Float32Array(mapSize*mapSize);
-  shadows.fill(-100);
+  shadows.fill(-Infinity);
   // Screen rays in light space for perspective-correct shadow lookup.
   let sx,sy,sz,tx,ty,tz,ox,oy,oz,ux,uy,uz;
   function shadowView() {
@@ -68,7 +69,7 @@ function softwareRenderer(land) {
     const m=(d-x)/(e-y),m1=(a-x)/(b-y),m2=(d-a)/(e-b);
     let bright=0,dim=0;
     if(!lightPass) {
-      const fog=clamp((3/(z+c+f)-6)/110,0,.82);
+      const fog=clamp((3/(z+c+f)-6)/225,0,.82);
       const direct=Math.max(0,k);
       const ar=r*159+7,ag=g*166+8,ab=l*197+10;
       let rr=ar+direct*(r*188+36),gg=ag+direct*(g*147+22),bb=ab+direct*(l*86+8);
@@ -93,7 +94,7 @@ function softwareRenderer(land) {
         if(!hands&&k>0&&k<2){
           const i=u+.5-halfW,dd=1/inv;
           const ax=ox+(rx+i*sx)*dd,ay=oy+(ry+i*sy)*dd;
-          if(ax>=0&&ax<mapSize&&ay>=0&&ay<mapSize&&shadows[(ay|0)*mapSize+(ax|0)]>oz+(rz+i*sz)*dd+.115)col=dim;
+          if(ax>=0&&ax<mapSize&&ay>=0&&ay<mapSize&&shadows[(ay|0)*mapSize+(ax|0)]>oz+(rz+i*sz)*dd+.21)col=dim;
         }
         pixels[idx]=col;
       }
@@ -129,6 +130,7 @@ function softwareRenderer(land) {
   function drawTerrain(){
     const dx=hypot(1,viewX),dy=hypot(1,viewY);
     for(const {i,end,center,radius} of groups){
+      if(hypot(center[0]-cam[0][0],center[2]-cam[0][2])-radius>225)continue;
       const v=sub(center,cam[0]),z=-dot(v,cam[3]);
       if(z+radius<near||abs(dot(v,cam[1]))*viewX>z+radius*dx||abs(dot(v,cam[2]))*viewY>z+radius*dy)continue;
       draw(land,i,end);
@@ -152,7 +154,9 @@ function softwareRenderer(land) {
   }
   lightPass=true;
   cam=lightCamera;w=h=mapSize;fx=fy=lightScale;depth=shadows;
-  draw(land);
+  for(const {i,end,center,radius} of groups){
+    if(hypot(center[0],center[2])-radius<195)draw(land,i,end);
+  }
   lightPass=false;
   let still,background,distances;
   return function paintSoftware(view,fov,actors,gun) {
