@@ -12,12 +12,14 @@
   <script defer src="island.js"></script>
   <script defer src="models.js"></script>
   <script defer src="mission.js"></script>
+  <script defer src="layout.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body data-screen="menu">
   <img id="pano" src="sky.webp" alt="" hidden>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
+      <g id="sliders"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></g>
       <path id="arrows" d="m3 3 8 9-8 9m10-18 8 9-8 9" stroke-width="4"/>
       <g id="scope"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r=".6"/></g>
       <g id="reload-icon"><path d="M20 10a8 8 0 1 0-1 7M21 4v7h-7"/></g>
@@ -43,6 +45,7 @@
       <button id="deploy" class="action" disabled><span>Preparing…</span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#arrows"/></svg></button>
     </section>
     <div id="tools">
+      <button id="customize" class="tool edit"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#sliders"/></svg>Edit HUD</button>
       <button id="guide" class="tool" title="How to play" aria-label="How to play">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1.5-1 2m0 2v1"/></svg>
       </button>
@@ -53,6 +56,7 @@
     </div>
     <section id="hud" aria-label="Mission" hidden>
       <div id="look" aria-hidden="true"></div>
+      <canvas id="radar" width="300" height="300" aria-label="Radar"></canvas>
       <div id="vitals">
         <div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#med"/></svg> Wella <span id="hp">100</span></div>
         <div id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div></div></div>
@@ -98,6 +102,7 @@
     <p id="error" role="alert" hidden>The island couldn’t load. Reopen the complete game file in Chrome or another modern browser.</p>
   </main>
   <dialog id="help" aria-labelledby="help-title">
+    <button id="edit-hud" class="tool edit"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#sliders"/></svg>Edit HUD</button>
     <h2 id="help-title">How to play</h2>
     <p>Clear 10 hostiles. Ron heals once. Zero HP ends the mission.</p>
     <dl>
@@ -114,6 +119,22 @@
       <button id="mute" hidden>Mute</button>
       <button id="exit" hidden>End mission</button>
     </div>
+    <section id="editor" hidden>
+      <div class="edit-head">
+        <h2 id="edit-title">Edit HUD</h2>
+        <span id="edit-note" role="status">Drag to move</span>
+      </div>
+      <div class="edit-size">
+        <select id="piece" aria-label="HUD item"></select>
+        <input type="range" id="size" min="75" max="175" step="5" aria-label="Selected item size">
+        <output id="scale-value" for="size"></output>
+      </div>
+      <div class="edit-actions">
+        <button id="reset-hud">Reset</button>
+        <button id="cancel-hud">Cancel</button>
+        <button id="save-hud" class="action">Save<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 6 6L21 5" stroke-width="3"/></svg></button>
+      </div>
+    </section>
   </dialog>
 </body>
 </html>

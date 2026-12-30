@@ -42,6 +42,49 @@ let player,romelo,enemies,actors,shots,fragments,mission;
 function actor(role,x,z,hp) {
   return {role,x,z,y:0,yaw:0,hp,maxHP:hp,stride:0,phase:0,cool:0,flash:0,hurt:0,death:0,route:[],plan:0};
 }
+// Pets use the navigation grid, but are never combatants or obstacles.
+function pet(kind,x,z,yaw,owner){
+  return {kind,x,z,yaw,owner,ox:owner?.x,oz:owner?.z,phase:0,stride:0,plan:0,stop:0,wait:0};
+}
+const walks={
+  black:[[-3.3,30],[-11,33],[-17,26],[-6,21],[-1,16],[-2,23],[-3.3,26]],
+  spotted:[[2.7,31],[1,29],[3.4,22],[1,15],[1,3],[12,1],[11,14],[5,26]]
+};
+function openGround(a,b){
+  const d=distance(a,b);
+  return !d||trace([a.x,.28,a.z],[(b.x-a.x)/d,0,(b.z-a.z)/d],d)>=d;
+}
+function stepPets(dt){
+  for(const p of mission.pets){
+    const o=p.owner;
+    if(o){
+      if(hypot(o.x-p.ox,o.z-p.oz)>.48){
+        p.ox=o.x;p.oz=o.z;
+        // Keep a flank while walking, and let Wella turn to look at her dog.
+        const side=o===player?-.95:1,lead=o===player?2.85:-.6;
+        const x=o.x+side*cos(o.yaw)+lead*sin(o.yaw),z=o.z+side*sin(o.yaw)-lead*cos(o.yaw);
+        p.target=(o.deck||o.climbing)?.ladder||
+          (clearSpace(x,z,.6)&&openGround(o,{x,z})?{x,z}:o);
+      }
+    }else if(!p.target&&(p.wait-=dt)<=0){
+      const route=walks[p.kind],[x,z]=route[p.stop++%route.length];
+      p.target={x,z};
+    }
+    const t=p.target;
+    if(!t||distance(p,t)<(t===o?1:.24)){
+      if(t){p.target=null;p.wait=1.3+Math.random()*1.8;}
+      p.stride=Math.max(0,p.stride-dt*5);
+      continue;
+    }
+    const d=distance(p,t),a=angleTo(p,t);
+    const speed=o?clamp(d*3.4,2,8.5):1.65;
+    if(p.plan<=0&&openGround(p,t)){
+      const step=Math.min(speed*dt,d);
+      if(move(p,sin(a)*step,-cos(a)*step)<step*.5)approach(p,t,speed,dt);
+      else p.yaw+=wrapAngle(a-p.yaw)*Math.min(1,dt*12);
+    }else approach(p,t,speed,dt);
+  }
+}
 function begin() {
   const pistol=gun('pistol');
   player=Object.assign(actor('Wella',0,34,100),{
@@ -65,7 +108,11 @@ function begin() {
   shots=[];fragments=[];
   mission={time:0,kills:0,left:enemies.length,hit:0,hurt:0,side:0,started:null,finish:0,step:0,
     toast:'',toastTime:0,radio:'',radioTime:0,revive:0,coverUntil:0,drop:null,nextDrop:14,drops:0,
-    loot:scatterLoot(),grenade:null};
+    loot:scatterLoot(),grenade:null,pets:[
+      pet('terrier',-.96,29.45,2.45,player),
+      pet('black',-3.35,25.2,Math.PI),
+      pet('spotted',3.85,27.8,-2.8)
+    ]};
   radio('ready');
 }
 function tell(text,duration=2) {
@@ -235,6 +282,9 @@ function callAlly() {
   mission.revive=2.3;
   player.shield=4;
   actors.push(romelo);
+  const x=pos.x-.95*cos(player.yaw),z=pos.z-.95*sin(player.yaw);
+  const cat=clearSpace(x,z)?{x,z}:pos;
+  mission.pets.push(pet('cat',cat.x,cat.z,angleTo(cat,player),romelo));
   radio('rescue',true);
 }
 function hurt(amount,source) {
@@ -700,6 +750,7 @@ function simulate(dt) {
     if(!m.finish)stepEvents(dt,prevTime);
     for(const bot of enemies)if(bot.hp&&!m.finish)stepEnemy(bot,dt);
     if(romelo&&!m.finish)stepAlly(dt);
+    if(!m.finish)stepPets(dt);
   }
   for(const s of shots)s.life-=dt;
   shots=shots.filter(s=>s.life>0);

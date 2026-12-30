@@ -273,6 +273,70 @@ function soldier(t,role,phase,stride,clock,pose='fight',flash=false) {
   }
 }
 
+function petModel(t,kind,phase,stride,time,look=0){
+  const cat=kind==='cat',terrier=kind==='terrier',spotted=kind==='spotted';
+  const coat=spotted?0xfff6de:0x17191f,shade=spotted?0xe8dac1:0x0b1019,brown=0x954421;
+  const h=cat?.24:terrier?.32:.47,w=cat?.105:terrier?.138:.16,l=cat?.218:terrier?.26:.36;
+  const swing=sin(phase*2.5)*stride,up=abs(swing)*.036;
+  const b=frame(t,0,h+up,0),q=(x,y,z)=>point(b,x,y,z);
+  stone(b,0,0,0,w,w*1.15,l*1.44,coat,8);
+  stone(b,0,.022,-l*.72,w*1.02,w*1.24,w*1.26,coat);
+  if(spotted){
+    stone(b,-.062,.062,.14,.126,.138,.174,brown);
+    stone(b,.114,.024,-.15,.074,.112,.125,brown);
+    stone(b,.08,.087,.044,.081,.099,.083,brown);
+  }
+  for(const s of [-1,1])for(const end of [-1,1]){
+    const step=s*end*swing,x=s*w*.59,z=l*.83*end;
+    const foot=point(t,x,.052+Math.max(0,step)*.1,z+step*h*.56);
+    const knee=q(x,-h*.36,z+end*.042+step*h*.22);
+    tube(q(x,.02,z),knee,w*.45,w*.3,coat,5);
+    tube(knee,foot,w*.31,w*.21,shade,5);
+    stone(world,foot[0],foot[1]-.018,foot[2]-.022,w*.33,.042,w*.5,coat,6);
+  }
+  // Upright hooked tail, short carrot tail, or the Aspins' high curl.
+  const wag=(reduced?0:sin(time*(cat?3:8)+phase))*(cat?.075:.12);
+  const a=q(0,.056,l),c=q(wag*.5,.17,l+.13),d=q(wag,cat?.37:.29,l+(terrier?.21:.12));
+  tube(a,c,cat?.033:.055,.035,coat,6);
+  tube(c,d,.036,terrier?.011:.03,coat,6);
+  if(!terrier)tube(d,q(wag+.07,cat?.4:.32,l-.01),.031,.014,coat,6);
+  const neck=cat?.135:terrier?.17:.205;
+  tube(q(0,.032,-l*.76),q(0,neck,-l*1.16),w*.91,w*.67,coat);
+  if(cat||terrier){
+    const trim=cat?0x121ebaf:0x1ed3022;
+    barrel(b,0,neck*.52,-l,w*1.07,.055,trim,9);
+    face(q(-w,neck*.56,-l-.05),q(w,neck*.56,-l-.05),q(0,-.066,-l-w*1.22),trim,null,true);
+    stone(b,0,-.02,-l-w*1.24,.026,.028,.014,0x1ffbf3a,5);
+  }
+  const head=frame(b,0,neck+.024,-l*1.22,look,.1+(reduced?0:.055*sin(time*2)),terrier?.09:0);
+  const p=(x,y,z)=>point(head,x,y,z),r=cat?.136:terrier?.166:.154;
+  stone(head,0,0,0,r,r*.94,r,coat,8);
+  for(const s of [-1,1]){
+    if(terrier){
+      const ear=frame(head,s*.116,.062,0,0,.13,-s*.4);
+      stone(ear,0,0,0,.069,.071,.074,shade,6);
+      tube(point(ear,0,.02,-.016),point(ear,s*.024,-.107,-.073),.065,.012,shade,5);
+      beam(p(s*.024,.069,-.134),p(s*.102,.062,-.101),.032,.031,0x42424a);
+      for(let i=0;i<3;i++)tube(p(s*.108,.018,-.032+i*.043),p(s*(.168-i*.006),-.082,i*.047),.05,0,0x262933,4);
+    }else{
+      const tip=p(s*r*.92,r*(cat?1.48:1.73),.034);
+      tube(p(s*r*.59,r*.43,0),tip,r*.52,0,spotted?brown:coat,5);
+      face(p(s*r*.43,r*.61,-.052),p(s*r*.89,r*.58,-.049),p(s*r*.88,r*1.31,.006),spotted?0x743920:0x62373e,null,true);
+    }
+    if(spotted&&s===1)stone(head,.071,.04,-.065,.089,.107,.095,brown);
+    const eye=p(s*r*.435,r*.14,-r*.84);
+    stone(world,...eye,cat?.033:.027,.026,.025,cat?0x1f0d440:0x1c88635,6);
+    stone(head,s*r*.435,r*.14,-r*.97,cat?.01:.019,.02,.014,0x050808,6);
+    stone(head,s*r*.435-.004,r*.2,-r*1.054,.007,.007,.006,0x1ffffff,5);
+    if(cat)for(const y of [-.01,.01])beam(p(.043*s,-.035,-.125),p(.157*s,-.044+y*2,-.143),.004,.004,0xa3a4ab);
+  }
+  const snout=cat?.128:terrier?.209:.257;
+  stone(head,0,-.045,-r*.94,cat?.067:.098,cat?.047:.077,snout*.55,spotted?coat:terrier?0x494950:0x272931);
+  if(terrier)for(let i=-2;i<=2;i++)tube(p(i*.031,-.066,-.177),p(i*.036,-.155+.012*abs(i),-.187),.04,0,0x44454a,5);
+  if(!cat)stone(head,0,-.107,-snout+.01,.036,.056,.022,0xe86164,6);
+  stone(head,0,-.018,-snout-.025,cat?.025:.051,cat?.017:.037,.031,cat?0xc1767e:0x070910,6);
+}
+
 function chopper(t,clock) {
   const paint=0x313b40;
   stone(t,0,0,0,1.26,1.27,2.41,paint,8);

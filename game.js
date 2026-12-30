@@ -77,12 +77,14 @@ function resize(){
   const dpr=Math.min(2,devicePixelRatio);
   hud.canvas.width=cssWidth*dpr;hud.canvas.height=cssHeight*dpr;
   hud.setTransform(dpr,0,0,dpr,0,0);
+  hudLayout.apply();
   if(paint)render();
 }
 const keys=new Set();
 let stickId=null,turnId=null,fireId=null;
 let stickX,stickY,joystickX=0,joystickZ=0;
 const dragAt=new Map();
+let stickRadius;
 function clearInput(){
   keys.clear();dragAt.clear();
   stickId=turnId=fireId=null;
@@ -105,7 +107,7 @@ function handleMove(e) {
   const {pointerId:id,clientX:x,clientY:y}=e;
   if(id===stickId){
     const radius=$('stick').clientWidth*.41;
-    const length=Math.max(radius,hypot(x-stickX,y-stickY));
+    const length=Math.max(stickRadius,hypot(x-stickX,y-stickY));
     joystickX=(x-stickX)/length;joystickZ=(stickY-y)/length;
     $('knob').style.transform=`translate(${joystickX*radius}px,${-joystickZ*radius}px)`;
   } else if(dragAt.has(id)){
@@ -118,10 +120,11 @@ function handleMove(e) {
 function handleDown(e) {
   if(!playable()||e.button!==0)return;
   const el=e.currentTarget,id=e.pointerId;
-  if(el.id==='stick'||(el.id==='look'&&e.clientX<cssWidth*.39&&e.clientY>cssHeight*.56&&stickId===null&&e.pointerType!=='mouse')){
+  if(el.id==='stick'||(el.id==='look'&&!$('stick').classList.contains('placed')&&e.clientX<cssWidth*.39&&e.clientY>cssHeight*.56&&stickId===null&&e.pointerType!=='mouse')){
     if(stickId!==null)return;
     stickId=id;
     const b=$('stick').getBoundingClientRect();
+    stickRadius=b.width*.41;
     stickX=el.id==='stick'?b.x+b.width/2:e.clientX;
     stickY=el.id==='stick'?b.y+b.height/2:e.clientY;
   }else {
@@ -307,6 +310,11 @@ function renderPlay(){
   for(const l of m.loot){
     if(distance(p,l)<26)lootCase(l);
   }
+  for(const pet of m.pets){
+    if(distance(p,pet)>28)continue;
+    const look=pet.owner?clamp(wrapAngle(angleTo(pet,pet.owner)-pet.yaw),-.64,.64)*(1-pet.stride):0;
+    petModel(frame(world,pet.x,.02,pet.z,pet.yaw),pet.kind,pet.phase,pet.stride,m.time,look);
+  }
   if(m.grenade)renderGrenade(m.grenade);
   if(m.drop)airdrop(m.drop);
   if(m.plaza&&m.time-m.plaza<4.3&&!reduced){
@@ -326,7 +334,7 @@ function renderPlay(){
   const fov=cssWidth<cssHeight?1.35:1.085;
   const zoom=p.gun.kind==='sniper'?2*Math.atan(Math.tan(fov/2)/4):fov-.4;
   paint(cam,mix(fov,zoom,p.hp?p.ads:0),mesh(),!p.hp||p.climbing||scoped()?null:weaponView());
-  if(screenName==='play')drawHud();
+  if(screenName==='play'&&!hudLayout.editing)drawHud();
 }
 function poster(win) {
   const narrow=cssWidth<=cssHeight,aspect=cssWidth/cssHeight;
@@ -341,6 +349,12 @@ function poster(win) {
     fireworks(t,cam,fov);
     soldier(frame(world,center-.52,8,48-z,1.91), 'Wella',0,0,t,'rose');
     soldier(frame(world,center+.52+walk*.95,8,48-z,-1.95),'Ron',t*8,walk>0?.73:0,t,'rose');
+    const petsX=center*(z-.25)/z,faceCamera=Math.PI+Math.atan2(center,z);
+    for(const s of [-1,1]){
+      const x=petsX+s*.27;
+      stone(world,x,7.99,48-z+.25,.46,.28,.59,s<0?0x937458:0x876148,7);
+      petModel(frame(world,x,8.18,48-z+.25,faceCamera+s*.13),s<0?'terrier':'cat',0,0,t);
+    }
   } else {
     soldier(frame(world,center,8,48-z,-.93), 'Wella',0,0,t,'poster');
     chopper(frame(world,-8+sin(t*.21)*5,21+sin(t)*.6,-26,-1.96,-.13,-.15),t);
@@ -352,10 +366,10 @@ function poster(win) {
 function line(x,y,u,v,color,w=2){
   hud.strokeStyle=color;hud.lineWidth=w;hud.beginPath();hud.moveTo(x,y);hud.lineTo(u,v);hud.stroke();
 }
-function circle(x,y,r,fill,stroke){
-  hud.beginPath();hud.arc(x,y,r,0,TAU);
-  if(fill){hud.fillStyle=fill;hud.fill();}
-  if(stroke){hud.strokeStyle=stroke;hud.lineWidth=1.5;hud.stroke();}
+function circle(x,y,r,fill,stroke,ctx=hud){
+  ctx.beginPath();ctx.arc(x,y,r,0,TAU);
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke();}
 }
 function tag(text,x,y,color,size=15) {
   hud.font=`700 ${size}px Condensed,sans-serif`;hud.textAlign='center';
@@ -365,24 +379,25 @@ function tag(text,x,y,color,size=15) {
 }
 function scoped(){return player.gun.kind==='sniper'&&player.ads>.7;}
 function radar(){
-  const p=player,tall=cssHeight>=cssWidth;
-  const r=clamp(Math.min(cssHeight,cssWidth)*.102,32,61),x=cssWidth-r-(tall?16:clamp(cssWidth*.02,14,60)+clamp(cssHeight*.06,44,58)+12);
-  const y=r+(tall?75:Math.max(cssHeight*.03,12));
-  hud.save();hud.translate(x,y);
-  circle(0,0,r,'#081b22c9','#fffb');hud.clip();hud.rotate(-p.yaw);
+  const hud=$('radar').getContext('2d'),p=player||{x:0,z:34,yaw:0};
+  const r=clamp(Math.min(innerHeight,innerWidth)*.102,32,61),scale=150/(r+1);
+  hud.setTransform(scale,0,0,scale,150,150);
+  hud.clearRect(-r-1,-r-1,2*r+2,2*r+2);
+  hud.save();
+  circle(0,0,r,'#081b22c9','#fffb',hud);hud.clip();hud.rotate(-p.yaw);
   const k=r/38;
   hud.fillStyle='#b5c0bb74';
   for(const b of blocks)if(!b.y)hud.fillRect((b.x0-p.x)*k,(b.z0-p.z)*k,Math.max(1,b.w*k),Math.max(1,b.l*k));
   hud.strokeStyle='#ffd361';hud.lineWidth=1.3;
   for(const t of towers)hud.strokeRect((t.x-3-p.x)*k,(t.z-3-p.z)*k,6*k,6*k);
   hud.fillStyle='#ffcb45';
-  for(const l of mission.loot)hud.fillRect((l.x-p.x)*k-1.8,(l.z-p.z)*k-1.8,3.6,3.6);
-  for(const a of actors){
+  for(const l of mission?.loot||[])hud.fillRect((l.x-p.x)*k-1.8,(l.z-p.z)*k-1.8,3.6,3.6);
+  for(const a of actors||[]){
     if(!a.hp)continue;
     const f=Math.min(k,(r-4)/distance(a,p));
-    circle((a.x-p.x)*f,(a.z-p.z)*f,a===romelo?4:3.25,a===romelo?'#56ffae':'#ff5351','#471d20');
+    circle((a.x-p.x)*f,(a.z-p.z)*f,a===romelo?4:3.25,a===romelo?'#56ffae':'#ff5351','#471d20',hud);
   }
-  const d=mission.drop;
+  const d=mission?.drop;
   if(d){
     const f=Math.min(k,(r-6)/distance(d,p));
     hud.translate((d.x-p.x)*f,(d.z-p.z)*f);
@@ -391,7 +406,7 @@ function radar(){
     hud.strokeStyle='#231c0e';hud.strokeRect(-4,-4,8,8);
   }
   hud.restore();
-  hud.fillStyle='#fff5bf';hud.beginPath();hud.moveTo(x,y-7);hud.lineTo(x+5,y+5);hud.lineTo(x,y+3);hud.lineTo(x-5,y+5);hud.fill();
+  hud.fillStyle='#fff5bf';hud.beginPath();hud.moveTo(0,-7);hud.lineTo(5,5);hud.lineTo(0,3);hud.lineTo(-5,5);hud.fill();
 }
 function drawHud() {
   const p=player,m=mission;

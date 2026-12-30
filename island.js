@@ -307,11 +307,11 @@ function lookout() {
   for(let i=0;i<48;i++){
     const x=rand(-6,6);
     stone(world,x,7.89,rand(44.3,45.5),rand(.35,1),rand(.16,.41),.72,choose([0x735239,0x504439,0x79583c]),6);
-    tuft(x,8,rand(44.8,46),rand(.24,.69));
+    tuft(x,8,rand(44.8,46),rand(.24,.69)*(x>-.65&&x<2.25?.45:1));
   }
   palm(4.6,6,42,7);palm(-4.7,7,43,7.9);
   for(let i=0;i<70;i++) {
     const x=rand(-4,4);
-    if(abs(x)>1.35)tuft(x,7.99,rand(45,47.7),rand(.32,1.08));
+    if(abs(x)>1.35)tuft(x,7.99,rand(45,47.7),rand(.32,1.08)*(x>0&&x<2.25?.52:1));
   }
 }
