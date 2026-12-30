@@ -84,12 +84,9 @@ body[data-screen=play] #tools{display:none}
 .round.held,.round:active,.round[aria-pressed=true]{background:#fcb21fda;color:var(--night)}
 #crouch,#crawl{bottom:calc(var(--bottom) + 3.35 * var(--u));left:var(--edge)}
 #crawl{left:calc(var(--edge) + 1.35 * var(--u))}
-#sprint{left:calc(var(--edge) + 3.2 * var(--u));bottom:calc(var(--bottom) + .35 * var(--u))}
+#sprint{left:calc(var(--edge) + var(--u)*1.115);bottom:calc(var(--bottom) + var(--u)*2.73 + 5px)}
 #sprint svg{stroke:var(--gold)}
 #sprint[aria-pressed=true] svg{stroke:var(--night)}
-@media(min-width:780px) and (orientation:landscape){
-  #sprint{left:calc(var(--edge) + 4.2 * var(--u));bottom:calc(var(--bottom) + .85 * var(--u))}
-}
 #crawl svg{width:69%;height:69%}
 #fire{width:calc(var(--u)*1.54);right:calc(var(--edge) + var(--u)*.6);bottom:calc(var(--bottom) + var(--u)*.98);color:#ffcb52;border-color:var(--gold);background:#381c11ab;box-shadow:0 0 0 4px #ffbd293d,inset 0 0 0 3px #ffbd293d}
 #fire.held{background:#ffcb52;color:var(--night)}
@@ -146,7 +143,6 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
   body[data-screen=ending]:before{background:linear-gradient(90deg,#071622ed,#071622b8 39%,transparent 60%)}
 }
 @media(max-width:690px) and (orientation:landscape){
-  #sprint{left:calc(var(--edge) + 3 * var(--u));bottom:var(--bottom)}
   #swap{font-size:13px;padding-inline:.6em}
   #radio{width:39vw;white-space:normal;font-size:12px}
   #toast{font-size:12px}

@@ -84,7 +84,7 @@ const keys=new Set();
 let stickId=null,turnId=null,fireId=null;
 let stickX,stickY,joystickX=0,joystickZ=0;
 const dragAt=new Map();
-let stickRadius,held={},onSprint=false;
+let stickRadius,sprintDist=0,sprintCenter=0,held={},onSprint=false;
 function clearInput(){
   keys.clear();dragAt.clear();
   held={};
@@ -132,14 +132,14 @@ function handleMove(e) {
   if(!playable())return;
   const {pointerId:id,clientX:x,clientY:y}=e;
   if(id===stickId){
-    const stick=$('stick'),target=$('sprint').getBoundingClientRect();
-    const dx=target.x+target.width/2-stickX,dy=target.y+target.height/2-stickY;
-    onSprint=hypot(x-stickX-dx,y-stickY-dy)<=target.width/2;
+    const stick=$('stick'),dx=x-stickX,dy=stickY-y,pull=hypot(dx,dy);
+    onSprint=dy>=sprintDist;
     updateSprint();
     const radius=stick.clientWidth*.41;
-    const length=Math.max(stickRadius,hypot(x-stickX,y-stickY));
-    joystickX=(x-stickX)/length;joystickZ=(stickY-y)/length;
-    const reach=onSprint?hypot(x-stickX,y-stickY)/stickRadius:1;
+    const length=Math.max(stickRadius,pull);
+    joystickX=dx/length;joystickZ=dy/length;
+    const cap=dy>0?mix(stickRadius,sprintCenter,clamp(dy/pull,0,1)):stickRadius;
+    const reach=pull>stickRadius?Math.min(pull,cap)/stickRadius:1;
     $('knob').style.transform=`translate(${joystickX*radius*reach}px,${-joystickZ*radius*reach}px)`;
   }else if(held.crawl?.id===id){
     const h=held.crawl,dx=x-h.x;
@@ -158,10 +158,13 @@ function handleDown(e) {
   if(el.id==='stick'||(el.id==='look'&&!$('stick').classList.contains('placed')&&e.clientX<cssWidth*.39&&e.clientY>cssHeight*.56&&stickId===null&&e.pointerType!=='mouse')){
     if(stickId!==null)return;
     stickId=id;
-    const b=$('stick').getBoundingClientRect();
+    const b=$('stick').getBoundingClientRect(),t=$('sprint').getBoundingClientRect();
+    const stickCy=b.y+b.height/2;
     stickRadius=b.width*.41;
+    sprintDist=Math.max(stickRadius,stickCy-t.bottom);
+    sprintCenter=Math.max(sprintDist,stickCy-(t.y+t.height/2));
     stickX=el.id==='stick'?b.x+b.width/2:e.clientX;
-    stickY=el.id==='stick'?b.y+b.height/2:e.clientY;
+    stickY=el.id==='stick'?stickCy:e.clientY;
   }else if(['aim','frag','crawl'].includes(el.id)){
     pressAction(el.id,id,e.clientX);
     if(held[el.id]?.id!==id)return;
@@ -267,7 +270,7 @@ function scene(name) {
   $('ending').hidden=name!=='ending';
   $('defeat').hidden=name!=='defeat';
   $('guide').hidden=name!=='menu';
-  if(name==='play')document.activeElement?.blur();
+  if(name==='play'){hudLayout.apply();document.activeElement?.blur();}
   lastFrame=0;
   if(software)resize();
   scheduleFrame();

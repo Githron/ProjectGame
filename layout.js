@@ -19,7 +19,9 @@ const hudLayout=(()=>{
     for(const id of sliders)if(Number.isFinite(data?.[id])&&data[id]>=25&&data[id]<=200)saved[id]=data[id];
     for(const mode of ['portrait','landscape'])for(const id of ids){
       const p=data?.[mode]?.[id];
-      if(Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&
+      if(id==='sprint'){
+        if(Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&p[0]>=0&&p[0]<=12&&p[1]>=75&&p[1]<=175)saved[mode].sprint=p;
+      }else if(Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&
         p[0]>=0&&p[0]<=1&&p[1]>=0&&p[1]<=1&&p[2]>=75&&p[2]<=maxSize(id))saved[mode][id]=p;
       const alpha=data?.[mode]?.opacity?.[id];
       if(Number.isFinite(alpha)&&alpha>=10&&alpha<=100)saved[mode].opacity[id]=alpha;
@@ -45,18 +47,38 @@ const hudLayout=(()=>{
     const lower=aimY+u*(aimScale/200+.62)/h;
     return {
       fire:[compact?.155:.178,Math.max(.30,(top+u*1.54*scale/200)/h),scale],
-      stick:[x,y/h,stickScale],sprint:[x,sprintY/h,100],
+      stick:[x,y/h,stickScale],
       aim:[aimX,aimY,aimScale],jump:[compact?.918:Math.min(.649,aimX-u*1.92/w),Math.max(.337,aimY),100],
       crouch:[compact?.735:aimX-u/w,lower,100],crawl:[compact?.836:aimX+.55*u/w,lower+.03,100],
       reload:[.832,.908,100],heal:[Math.max(.636,.5+(compact?98:110)/w),1-(u/2+Math.max(14,.04*h))/h,100],
       frag:[.936,.72,100]
     };
   }
+  const unit=()=>clamp(Math.min(innerWidth,innerHeight)*.104,48,76);
+  const defaultGap=u=>orientation()==='landscape'?5/u:.37;
+  function sprintMetrics(stickRect,sZoom){
+    const u=unit(),half=u*sZoom/2;
+    const minGap=4,maxGap=Math.max(minGap,stickRect.top-half*2-8);
+    return {u,half,minGap,maxGap};
+  }
   const position=id=>current()[id]??preset[id];
   const alpha=id=>current().opacity[id]??((id==='fire'||id==='aim')&&preset[id]?45:100);
   function place(id){
-    const el=$(id),item=id==='hint'?'toast':id,p=position(item);
+    const el=$(id),item=id==='hint'?'toast':id;
     el.style.setProperty('--alpha',alpha(item)/100);
+    if(id==='sprint'){
+      const stickRect=$('stick').getBoundingClientRect();
+      if(!stickRect.width)return;
+      const sZoom=(current().sprint?.[1]??100)/100;
+      const {u,half,minGap,maxGap}=sprintMetrics(stickRect,sZoom);
+      const gap=clamp((current().sprint?.[0]??defaultGap(u))*u,minGap,maxGap);
+      el.classList.add('placed');
+      el.style.setProperty('--cx',stickRect.x+stickRect.width/2+'px');
+      el.style.setProperty('--cy',stickRect.top-gap-half+'px');
+      el.style.setProperty('--zoom',sZoom);
+      return;
+    }
+    const p=position(item);
     el.classList.toggle('placed',!!p);
     if(!p)return;
     el.style.setProperty('--cx',p[0]*100+'vw');
@@ -85,11 +107,11 @@ const hudLayout=(()=>{
     piece.value=id;
     for(const item of ids)$(item).setAttribute('aria-pressed',String(item===id));
     size.max=maxSize(id);
-    size.value=position(id)?.[2]??100;
+    size.value=id==='sprint'?(current().sprint?.[1]??100):(position(id)?.[2]??100);
     opacity.value=alpha(id);
     percent(size,'scale-value');
     percent(opacity,'opacity-value');
-    note.textContent='';
+    note.textContent=id==='sprint'?'Drag up/down to set distance':'';
   }
   function overlap(){
     const bounds=buttons.map(el=>el.getBoundingClientRect());
@@ -163,8 +185,17 @@ const hudLayout=(()=>{
   function moveTo(x,y){
     const id=piece.value;
     unchecked.add(orientation());
+    if(id==='sprint'){
+      const stickRect=$('stick').getBoundingClientRect(),zoom=Number(size.value);
+      const {u,half,minGap,maxGap}=sprintMetrics(stickRect,zoom/100);
+      const gap=clamp(stickRect.top-half-y,minGap,maxGap);
+      current().sprint=[gap/u,zoom];
+      place('sprint');
+      return;
+    }
     current()[id]=[clamp(x/innerWidth,0,1),clamp(y/innerHeight,0,1),Number(size.value)];
     place(id);
+    if(id==='stick')place('sprint');
   }
   function adjust(dx,dy){
     const b=$(piece.value).getBoundingClientRect();
@@ -259,7 +290,7 @@ const hudLayout=(()=>{
     $('radio').lastChild.textContent='I’ve got you, love.';
     for(const id of ids){
       const el=$(id);
-      el.setAttribute('aria-label',`${names[id]} ${el.innerText||''}, move with arrow keys`);
+      el.setAttribute('aria-label',id==='sprint'?'Sprint, adjust distance with up and down arrows':`${names[id]} ${el.innerText||''}, move with arrow keys`);
     }
     apply();
     radar();

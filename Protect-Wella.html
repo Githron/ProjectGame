@@ -92,12 +92,9 @@ body[data-screen=play] #tools{display:none}
 .round.held,.round:active,.round[aria-pressed=true]{background:#fcb21fda;color:var(--night)}
 #crouch,#crawl{bottom:calc(var(--bottom) + 3.35 * var(--u));left:var(--edge)}
 #crawl{left:calc(var(--edge) + 1.35 * var(--u))}
-#sprint{left:calc(var(--edge) + 3.2 * var(--u));bottom:calc(var(--bottom) + .35 * var(--u))}
+#sprint{left:calc(var(--edge) + var(--u)*1.115);bottom:calc(var(--bottom) + var(--u)*2.73 + 5px)}
 #sprint svg{stroke:var(--gold)}
 #sprint[aria-pressed=true] svg{stroke:var(--night)}
-@media(min-width:780px) and (orientation:landscape){
-  #sprint{left:calc(var(--edge) + 4.2 * var(--u));bottom:calc(var(--bottom) + .85 * var(--u))}
-}
 #crawl svg{width:69%;height:69%}
 #fire{width:calc(var(--u)*1.54);right:calc(var(--edge) + var(--u)*.6);bottom:calc(var(--bottom) + var(--u)*.98);color:#ffcb52;border-color:var(--gold);background:#381c11ab;box-shadow:0 0 0 4px #ffbd293d,inset 0 0 0 3px #ffbd293d}
 #fire.held{background:#ffcb52;color:var(--night)}
@@ -154,7 +151,6 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
   body[data-screen=ending]:before{background:linear-gradient(90deg,#071622ed,#071622b8 39%,transparent 60%)}
 }
 @media(max-width:690px) and (orientation:landscape){
-  #sprint{left:calc(var(--edge) + 3 * var(--u));bottom:var(--bottom)}
   #swap{font-size:13px;padding-inline:.6em}
   #radio{width:39vw;white-space:normal;font-size:12px}
   #toast{font-size:12px}
@@ -687,7 +683,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div id="toast" role="status"></div>
       <div id="radio" role="status" hidden><b>Ron</b><span></span></div>
       <div id="stick" role="group" aria-label="Drag to move"><div id="knob"></div></div>
-      <button id="sprint" class="round" aria-label="Drag joystick here to sprint" aria-pressed="false">
+      <button id="sprint" class="round" aria-label="Drag joystick to or above here to sprint" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 8-7 8 7m-16 7 8-7 8 7" stroke-width="3"/></svg>
       </button>
       <button id="crawl" class="round" aria-label="Crawl, slide left or right to lean" aria-pressed="false">
@@ -739,7 +735,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <h2 id="help-title">How to play</h2>
     <p>Clear 10 hostiles. Ron heals once. Zero HP ends the mission.</p>
     <dl>
-      <dt>Move</dt><dd>Stick or WASD. Sprint: drag stick onto arrows or hold Shift.</dd>
+      <dt>Move</dt><dd>Stick or WASD. Sprint: drag stick to or above arrows, or hold Shift.</dd>
       <dt>Fire</dt><dd>Bullet or F. Aim: sight or Q.</dd>
       <dt>Crouch</dt><dd>Tap or press C. Repeat to stand.</dd>
       <dt>Crawl</dt><dd>Tap or Z. Lean: slide sideways or hold J/L.</dd>
@@ -2813,7 +2809,9 @@ const hudLayout=(()=>{
     for(const id of sliders)if(Number.isFinite(data?.[id])&&data[id]>=25&&data[id]<=200)saved[id]=data[id];
     for(const mode of ['portrait','landscape'])for(const id of ids){
       const p=data?.[mode]?.[id];
-      if(Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&
+      if(id==='sprint'){
+        if(Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&p[0]>=0&&p[0]<=12&&p[1]>=75&&p[1]<=175)saved[mode].sprint=p;
+      }else if(Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&
         p[0]>=0&&p[0]<=1&&p[1]>=0&&p[1]<=1&&p[2]>=75&&p[2]<=maxSize(id))saved[mode][id]=p;
       const alpha=data?.[mode]?.opacity?.[id];
       if(Number.isFinite(alpha)&&alpha>=10&&alpha<=100)saved[mode].opacity[id]=alpha;
@@ -2839,18 +2837,38 @@ const hudLayout=(()=>{
     const lower=aimY+u*(aimScale/200+.62)/h;
     return {
       fire:[compact?.155:.178,Math.max(.30,(top+u*1.54*scale/200)/h),scale],
-      stick:[x,y/h,stickScale],sprint:[x,sprintY/h,100],
+      stick:[x,y/h,stickScale],
       aim:[aimX,aimY,aimScale],jump:[compact?.918:Math.min(.649,aimX-u*1.92/w),Math.max(.337,aimY),100],
       crouch:[compact?.735:aimX-u/w,lower,100],crawl:[compact?.836:aimX+.55*u/w,lower+.03,100],
       reload:[.832,.908,100],heal:[Math.max(.636,.5+(compact?98:110)/w),1-(u/2+Math.max(14,.04*h))/h,100],
       frag:[.936,.72,100]
     };
   }
+  const unit=()=>clamp(Math.min(innerWidth,innerHeight)*.104,48,76);
+  const defaultGap=u=>orientation()==='landscape'?5/u:.37;
+  function sprintMetrics(stickRect,sZoom){
+    const u=unit(),half=u*sZoom/2;
+    const minGap=4,maxGap=Math.max(minGap,stickRect.top-half*2-8);
+    return {u,half,minGap,maxGap};
+  }
   const position=id=>current()[id]??preset[id];
   const alpha=id=>current().opacity[id]??((id==='fire'||id==='aim')&&preset[id]?45:100);
   function place(id){
-    const el=$(id),item=id==='hint'?'toast':id,p=position(item);
+    const el=$(id),item=id==='hint'?'toast':id;
     el.style.setProperty('--alpha',alpha(item)/100);
+    if(id==='sprint'){
+      const stickRect=$('stick').getBoundingClientRect();
+      if(!stickRect.width)return;
+      const sZoom=(current().sprint?.[1]??100)/100;
+      const {u,half,minGap,maxGap}=sprintMetrics(stickRect,sZoom);
+      const gap=clamp((current().sprint?.[0]??defaultGap(u))*u,minGap,maxGap);
+      el.classList.add('placed');
+      el.style.setProperty('--cx',stickRect.x+stickRect.width/2+'px');
+      el.style.setProperty('--cy',stickRect.top-gap-half+'px');
+      el.style.setProperty('--zoom',sZoom);
+      return;
+    }
+    const p=position(item);
     el.classList.toggle('placed',!!p);
     if(!p)return;
     el.style.setProperty('--cx',p[0]*100+'vw');
@@ -2879,11 +2897,11 @@ const hudLayout=(()=>{
     piece.value=id;
     for(const item of ids)$(item).setAttribute('aria-pressed',String(item===id));
     size.max=maxSize(id);
-    size.value=position(id)?.[2]??100;
+    size.value=id==='sprint'?(current().sprint?.[1]??100):(position(id)?.[2]??100);
     opacity.value=alpha(id);
     percent(size,'scale-value');
     percent(opacity,'opacity-value');
-    note.textContent='';
+    note.textContent=id==='sprint'?'Drag up/down to set distance':'';
   }
   function overlap(){
     const bounds=buttons.map(el=>el.getBoundingClientRect());
@@ -2957,8 +2975,17 @@ const hudLayout=(()=>{
   function moveTo(x,y){
     const id=piece.value;
     unchecked.add(orientation());
+    if(id==='sprint'){
+      const stickRect=$('stick').getBoundingClientRect(),zoom=Number(size.value);
+      const {u,half,minGap,maxGap}=sprintMetrics(stickRect,zoom/100);
+      const gap=clamp(stickRect.top-half-y,minGap,maxGap);
+      current().sprint=[gap/u,zoom];
+      place('sprint');
+      return;
+    }
     current()[id]=[clamp(x/innerWidth,0,1),clamp(y/innerHeight,0,1),Number(size.value)];
     place(id);
+    if(id==='stick')place('sprint');
   }
   function adjust(dx,dy){
     const b=$(piece.value).getBoundingClientRect();
@@ -3053,7 +3080,7 @@ const hudLayout=(()=>{
     $('radio').lastChild.textContent='I’ve got you, love.';
     for(const id of ids){
       const el=$(id);
-      el.setAttribute('aria-label',`${names[id]} ${el.innerText||''}, move with arrow keys`);
+      el.setAttribute('aria-label',id==='sprint'?'Sprint, adjust distance with up and down arrows':`${names[id]} ${el.innerText||''}, move with arrow keys`);
     }
     apply();
     radar();
@@ -3184,7 +3211,7 @@ const keys=new Set();
 let stickId=null,turnId=null,fireId=null;
 let stickX,stickY,joystickX=0,joystickZ=0;
 const dragAt=new Map();
-let stickRadius,held={},onSprint=false;
+let stickRadius,sprintDist=0,sprintCenter=0,held={},onSprint=false;
 function clearInput(){
   keys.clear();dragAt.clear();
   held={};
@@ -3232,14 +3259,14 @@ function handleMove(e) {
   if(!playable())return;
   const {pointerId:id,clientX:x,clientY:y}=e;
   if(id===stickId){
-    const stick=$('stick'),target=$('sprint').getBoundingClientRect();
-    const dx=target.x+target.width/2-stickX,dy=target.y+target.height/2-stickY;
-    onSprint=hypot(x-stickX-dx,y-stickY-dy)<=target.width/2;
+    const stick=$('stick'),dx=x-stickX,dy=stickY-y,pull=hypot(dx,dy);
+    onSprint=dy>=sprintDist;
     updateSprint();
     const radius=stick.clientWidth*.41;
-    const length=Math.max(stickRadius,hypot(x-stickX,y-stickY));
-    joystickX=(x-stickX)/length;joystickZ=(stickY-y)/length;
-    const reach=onSprint?hypot(x-stickX,y-stickY)/stickRadius:1;
+    const length=Math.max(stickRadius,pull);
+    joystickX=dx/length;joystickZ=dy/length;
+    const cap=dy>0?mix(stickRadius,sprintCenter,clamp(dy/pull,0,1)):stickRadius;
+    const reach=pull>stickRadius?Math.min(pull,cap)/stickRadius:1;
     $('knob').style.transform=`translate(${joystickX*radius*reach}px,${-joystickZ*radius*reach}px)`;
   }else if(held.crawl?.id===id){
     const h=held.crawl,dx=x-h.x;
@@ -3258,10 +3285,13 @@ function handleDown(e) {
   if(el.id==='stick'||(el.id==='look'&&!$('stick').classList.contains('placed')&&e.clientX<cssWidth*.39&&e.clientY>cssHeight*.56&&stickId===null&&e.pointerType!=='mouse')){
     if(stickId!==null)return;
     stickId=id;
-    const b=$('stick').getBoundingClientRect();
+    const b=$('stick').getBoundingClientRect(),t=$('sprint').getBoundingClientRect();
+    const stickCy=b.y+b.height/2;
     stickRadius=b.width*.41;
+    sprintDist=Math.max(stickRadius,stickCy-t.bottom);
+    sprintCenter=Math.max(sprintDist,stickCy-(t.y+t.height/2));
     stickX=el.id==='stick'?b.x+b.width/2:e.clientX;
-    stickY=el.id==='stick'?b.y+b.height/2:e.clientY;
+    stickY=el.id==='stick'?stickCy:e.clientY;
   }else if(['aim','frag','crawl'].includes(el.id)){
     pressAction(el.id,id,e.clientX);
     if(held[el.id]?.id!==id)return;
@@ -3367,7 +3397,7 @@ function scene(name) {
   $('ending').hidden=name!=='ending';
   $('defeat').hidden=name!=='defeat';
   $('guide').hidden=name!=='menu';
-  if(name==='play')document.activeElement?.blur();
+  if(name==='play'){hudLayout.apply();document.activeElement?.blur();}
   lastFrame=0;
   if(software)resize();
   scheduleFrame();
