@@ -69,6 +69,9 @@
       <div id="toast" role="status"></div>
       <div id="radio" role="status" hidden><b>Ron</b><span></span></div>
       <div id="stick" role="group" aria-label="Drag to move"><div id="knob"></div></div>
+      <button id="sprint" class="round" aria-label="Drag joystick here to sprint" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 8-7 8 7m-16 7 8-7 8 7" stroke-width="3"/></svg>
+      </button>
       <button id="crawl" class="round" aria-label="Crawl, slide left or right to lean" aria-pressed="false">
         <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M4 7h20m-16-4L4 7l4 4m12-8 4 4-4 4" stroke-width="1.8"/><circle cx="19" cy="14.5" r="2.3" fill="currentColor" stroke="none"/><path d="m2 16 4 4 5-2 5-1 3 4h7M2 21h6l3-3" stroke-width="2.6"/></svg>
       </button>
@@ -118,7 +121,7 @@
     <h2 id="help-title">How to play</h2>
     <p>Clear 10 hostiles. Ron heals once. Zero HP ends the mission.</p>
     <dl>
-      <dt>Move</dt><dd>Stick or WASD. Drag to look.</dd>
+      <dt>Move</dt><dd>Stick or WASD. Sprint: drag stick onto arrows or hold Shift.</dd>
       <dt>Fire</dt><dd>Bullet or F. Aim: sight or Q.</dd>
       <dt>Crouch</dt><dd>Tap or press C. Repeat to stand.</dd>
       <dt>Crawl</dt><dd>Tap or Z. Lean: slide sideways or hold J/L.</dd>
@@ -136,17 +139,24 @@
     </div>
     <section id="editor" hidden>
       <div class="edit-head">
-        <h2 id="edit-title">Edit HUD</h2>
-        <span id="edit-note" role="status">Drag to move</span>
+        <h2 id="edit-title"><button id="move-editor" aria-label="Edit HUD: drag or use arrow keys to move"><svg viewBox="0 0 12 20" aria-hidden="true"><path stroke-width="3" stroke-linecap="round" d="M3 4h.1M9 4h.1M3 10h.1M9 10h.1M3 16h.1M9 16h.1"/></svg>Edit HUD</button></h2>
+        <button id="sensitivity" aria-expanded="false" aria-controls="speeds">Sensitivity</button>
+        <button id="fold" aria-label="Minimize editor" aria-expanded="true" aria-controls="options speeds edit-actions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/><path d="M12 4v16"/></svg></button>
       </div>
-      <div class="edit-options">
+      <div id="edit-note" role="status"></div>
+      <div class="edit-options" id="options">
         <select id="piece" aria-label="HUD item"></select>
         <div class="adjust"><label for="size">Size</label><input type="range" id="size" min="75" max="175" step="5"><output id="scale-value" for="size"></output></div>
         <label class="aim-mode"><input id="hold-aim" type="checkbox">Hold to aim</label>
         <div class="adjust"><label for="opacity">Opacity</label><input type="range" id="opacity" min="10" max="100" step="5"><output id="opacity-value" for="opacity"></output></div>
       </div>
-      <div class="edit-actions">
-        <button id="reset-hud">Reset</button>
+      <div class="edit-options" id="speeds" hidden>
+        <div class="adjust"><label for="camera-speed">Camera sensitivity</label><input type="range" id="camera-speed" min="25" max="200" step="5"><output id="camera-value" for="camera-speed"></output></div>
+        <div class="adjust"><label for="aim-speed">Aim sensitivity</label><input type="range" id="aim-speed" min="25" max="200" step="5"><output id="aim-value" for="aim-speed"></output></div>
+      </div>
+      <div class="edit-actions" id="edit-actions">
+        <button id="reset-item">Reset item</button>
+        <button id="reset-hud">Reset all</button>
         <button id="cancel-hud">Cancel</button>
         <button id="save-hud" class="action">Save<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 6 6L21 5" stroke-width="3"/></svg></button>
       </div>

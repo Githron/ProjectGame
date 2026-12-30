@@ -84,6 +84,12 @@ body[data-screen=play] #tools{display:none}
 .round.held,.round:active,.round[aria-pressed=true]{background:#fcb21fda;color:var(--night)}
 #crouch,#crawl{bottom:calc(var(--bottom) + 3.35 * var(--u));left:var(--edge)}
 #crawl{left:calc(var(--edge) + 1.35 * var(--u))}
+#sprint{left:calc(var(--edge) + 3.2 * var(--u));bottom:calc(var(--bottom) + .35 * var(--u))}
+#sprint svg{stroke:var(--gold)}
+#sprint[aria-pressed=true] svg{stroke:var(--night)}
+@media(min-width:780px) and (orientation:landscape){
+  #sprint{left:calc(var(--edge) + 4.2 * var(--u));bottom:calc(var(--bottom) + .85 * var(--u))}
+}
 #crawl svg{width:69%;height:69%}
 #fire{width:calc(var(--u)*1.54);right:calc(var(--edge) + var(--u)*.6);bottom:calc(var(--bottom) + var(--u)*.98);color:#ffcb52;border-color:var(--gold);background:#381c11ab;box-shadow:0 0 0 4px #ffbd293d,inset 0 0 0 3px #ffbd293d}
 #fire.held{background:#ffcb52;color:var(--night)}
@@ -136,9 +142,12 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
 #mute,#exit{min-height:44px;text-decoration:underline;text-underline-offset:3px}
 #exit{margin-left:auto}
 @media(orientation:landscape){
+  #vitals:not(.placed){top:max(6px,env(safe-area-inset-top),2vh)}
   body[data-screen=ending]:before{background:linear-gradient(90deg,#071622ed,#071622b8 39%,transparent 60%)}
 }
 @media(max-width:690px) and (orientation:landscape){
+  #sprint{left:calc(var(--edge) + 3 * var(--u));bottom:var(--bottom)}
+  #swap{font-size:13px;padding-inline:.6em}
   #radio{width:39vw;white-space:normal;font-size:12px}
   #toast{font-size:12px}
   #loading{top:58%;font-size:12px}
@@ -178,6 +187,9 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
   #swap{font-size:13px;bottom:var(--bottom)}
   #stick{left:var(--edge);bottom:calc(var(--bottom) + 52px)}
   #crouch,#crawl{bottom:calc(var(--bottom) + var(--u)*2.8 + 52px)}
+  #sprint{left:calc(var(--edge) + var(--u)*.715);bottom:calc(var(--bottom) + var(--u)*2.8 + 52px)}
+  #crouch{left:calc(var(--edge) + var(--u)*1.95)}
+  #crawl{left:calc(var(--edge) + var(--u)*3.15)}
   #heal{right:var(--edge);width:44px}
   #jump,#reload{bottom:calc(var(--bottom) + 52px)}
   #reload{right:calc(var(--edge) + var(--u)*1.6)}
@@ -228,15 +240,34 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
 #help #hud>[tabindex]:active{cursor:grabbing}
 #help #hud>[aria-pressed=true]{z-index:1;outline:3px solid var(--gold);outline-offset:4px;filter:drop-shadow(0 2px 4px #0c1016)}
 #help #remaining{clip-path:none}
-#editor{position:absolute;z-index:2;left:50%;top:50%;translate:-50% -50%;width:min(360px,100vw - 24px);padding:11px 16px;
+#editor{position:absolute;z-index:2;left:50%;top:50%;translate:-50% -50%;width:min(360px,100vw - 24px);padding:0 16px 8px;
   background:#0c1b28;border-top:4px solid var(--gold);box-shadow:0 8px 25px #03091299;font-size:16px}
 #editor.dragging{opacity:0;pointer-events:none}
 #editor[data-edge=bottom]{top:auto;bottom:var(--edge);translate:-50% 0}
 #editor[data-edge=top]{top:var(--edge);translate:-50% 0}
+#editor.pinned{
+  --top-gap:max(4px,env(safe-area-inset-top));
+  --bottom-gap:max(4px,env(safe-area-inset-bottom));
+  inset:0 auto auto 0;
+  translate:clamp(var(--edge),var(--px),100vw - 100% - var(--edge))
+    clamp(var(--top-gap),var(--py),100dvh - 100% - var(--bottom-gap));
+}
 #editor>div{display:flex;align-items:center;gap:12px}
+#editor.folded{width:max-content;padding:0 6px 0 12px}
+#editor.folded>:not(.edit-head),#editor.folded #sensitivity{display:none}
+#editor .edit-head{gap:4px}
 #edit-title{margin:0;font-size:25px}
-#edit-note{margin-left:auto;font-size:14px;text-align:right;color:#d4e3eb}
+#move-editor,#sensitivity,#fold{min-height:44px}
+#move-editor{gap:7px;cursor:grab;scale:1;text-transform:uppercase;white-space:nowrap}
+#move-editor:active{cursor:grabbing}
+#move-editor svg{width:13px;height:22px;color:#b4c7d2}
+#fold{width:44px;color:var(--gold)}
+#fold[aria-expanded=true] path+path{display:none}
+#sensitivity{margin-left:auto;font:700 17px Condensed,sans-serif;text-decoration:underline;text-underline-offset:3px}
+#editor #edit-note:empty{display:none}
+#edit-note{font-size:14px;color:var(--gold);padding-bottom:4px}
 #editor .edit-options{display:grid;grid-template-columns:auto 1fr;gap:3px 18px;margin:8px 0}
+#editor #speeds{grid-template-columns:1fr}
 #piece,.aim-mode,.adjust{height:44px;font:700 17px Condensed,sans-serif}
 #piece{cursor:pointer;background:#203746;color:white;border:1px solid #8295a2;border-radius:4px;padding:0 5px}
 #editor input{margin:0;cursor:pointer;accent-color:var(--gold)}
@@ -246,17 +277,21 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
 .adjust input{position:absolute;inset:auto 0 0;width:100%;height:24px}
 .adjust output{text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
 .edit-actions button{min-height:44px;font:700 17px Condensed,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:0 .3em}
-#reset-hud{margin-right:auto;color:#d4e3eb}
-#save-hud{width:34%;justify-content:space-around;font-size:19px}
+#editor .edit-actions{gap:4px;justify-content:space-between}
+#reset-hud,#reset-item{color:#d4e3eb}
+#save-hud{width:25%;justify-content:space-around;font-size:19px}
 @media(min-height:381px) and (max-height:420px) and (orientation:landscape){
-  #editor{top:48%;padding:8px 16px}
+  #editor{top:48%;padding:0 16px 6px}
   #editor .edit-options{margin:5px 0;gap:2px 16px}
   #piece,.aim-mode,.adjust{height:40px;font-size:16px;line-height:1}
 }
 @media(max-height:380px),(max-width:360px),(max-height:740px) and (orientation:portrait){
-  #editor{top:46%;width:min(280px,100vw - 18px);padding:4px 10px}
+  #editor{top:46%;width:min(280px,100vw - 28px);padding:0 10px}
   #edit-title{font-size:21px}
-  #editor .edit-options{margin:3px 0;gap:0 14px}
+  #editor .edit-options{margin:0;gap:0 14px}
+  #editor .edit-actions button{font-size:15px;letter-spacing:0;padding:0 2px}
+  #editor #save-hud{font-size:16px}
+  #sensitivity{font-size:15px}
   #piece,.aim-mode,.adjust{height:32px;font-size:15px;line-height:1}
   .adjust input{padding-top:6px}
   #hold-aim{width:17px;height:17px}
@@ -264,12 +299,15 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
 }
 @media(max-width:600px) and (orientation:landscape){
   #editor{width:256px}
+  .editing #toast{top:calc(var(--top) + 2.45em)}
+  .editing #radio{bottom:calc(var(--bottom) + 48px)}
 }
 @media(max-height:740px) and (orientation:portrait){
   #editor{top:46%}
 }
 @media(max-height:600px) and (orientation:portrait){
   #editor{top:40.6%}
+  .editing #radio{top:107px}
   #aim{bottom:calc(var(--bottom) + var(--u)*2.8 + 52px)}
   #help{padding:12px;font-size:14px;line-height:1.2}
   #help dl{gap:.32em .65em;margin:.65em 0}
@@ -277,3 +315,22 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
   #help .help-actions{gap:.75em}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+@media(orientation:landscape){
+  #hud:has(#fire.placed) #vitals:not(.placed) :is(#ally,#armor){
+    position:fixed;left:24vw;bottom:var(--bottom);font-size:clamp(11px,2vmin,16px);padding-inline:.3em
+  }
+  #hud:has(#fire.placed) #vitals:not(.placed){filter:none}
+  #hud:has(#fire.placed) #vitals:not(.placed) #ally{bottom:calc(var(--bottom) + 2em)}
+  #radio:not(.placed){bottom:calc(var(--bottom) + max(52px,1.1 * var(--u)))}
+  #editor:not(.pinned){left:44.7%}
+}
+@media(orientation:landscape) and (max-width:759px){
+  #editor:not(.pinned){left:46.7%}
+  #editor:not(.folded):not(.pinned){width:248px}
+}
+@media(orientation:landscape) and (max-width:990px){
+  #editor:not(.folded){width:262px;padding-inline:10px}
+  #editor .edit-actions button{font-size:15px;letter-spacing:0;padding:0 2px}
+  #editor #save-hud{font-size:16px}
+  #sensitivity{font-size:15px}
+}

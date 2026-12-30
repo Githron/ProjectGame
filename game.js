@@ -84,15 +84,17 @@ const keys=new Set();
 let stickId=null,turnId=null,fireId=null;
 let stickX,stickY,joystickX=0,joystickZ=0;
 const dragAt=new Map();
-let stickRadius,held={};
+let stickRadius,held={},onSprint=false;
 function clearInput(){
   keys.clear();dragAt.clear();
   held={};
   stickId=turnId=fireId=null;
+  onSprint=false;
   joystickX=joystickZ=0;
   $('knob').style.transform='';
   $('fire').classList.remove('held');
-  input.shoot=input.aim=input.preview=false;
+  input.shoot=input.aim=input.preview=input.sprint=false;
+  $('sprint').setAttribute('aria-pressed','false');
   input.x=input.z=input.lean=0;
   if(player)player.lean=0;
   $('aim').setAttribute('aria-pressed','false');
@@ -130,10 +132,15 @@ function handleMove(e) {
   if(!playable())return;
   const {pointerId:id,clientX:x,clientY:y}=e;
   if(id===stickId){
-    const radius=$('stick').clientWidth*.41;
+    const stick=$('stick'),target=$('sprint').getBoundingClientRect();
+    const dx=target.x+target.width/2-stickX,dy=target.y+target.height/2-stickY;
+    onSprint=hypot(x-stickX-dx,y-stickY-dy)<=target.width/2;
+    updateSprint();
+    const radius=stick.clientWidth*.41;
     const length=Math.max(stickRadius,hypot(x-stickX,y-stickY));
     joystickX=(x-stickX)/length;joystickZ=(stickY-y)/length;
-    $('knob').style.transform=`translate(${joystickX*radius}px,${-joystickZ*radius}px)`;
+    const reach=onSprint?hypot(x-stickX,y-stickY)/stickRadius:1;
+    $('knob').style.transform=`translate(${joystickX*radius*reach}px,${-joystickZ*radius*reach}px)`;
   }else if(held.crawl?.id===id){
     const h=held.crawl,dx=x-h.x;
     if(abs(dx)>9)h.dragged=true;
@@ -180,6 +187,8 @@ function release(e){
   releaseAction(id,e.type==='pointerup');
   if(stickId===id) {
     stickId=null;
+    onSprint=false;
+    updateSprint();
     joystickX=joystickZ=0;
     $('knob').style.transform='';
   }
@@ -199,6 +208,12 @@ $('fire').onclick=e=>{
   if(!e.detail&&playable()&&!player.cool&&!player.reload&&!player.switching)playerFire();
 };
 // A second thumb gets pointer events but no click while the stick is held.
+function updateSprint(){
+  const active=stickId!==null?onSprint:keys.has('ShiftLeft')||keys.has('ShiftRight');
+  if(input.sprint===active)return;
+  input.sprint=active;
+  $('sprint').setAttribute('aria-pressed',String(active));
+}
 for(const [id,action] of Object.entries({reload,jump,swap,heal,crouch:()=>stance('crouch')})){
   $(id).onpointerdown=e=>{if(e.button===0&&playable())action();};
   $(id).onclick=e=>{if(!e.detail&&playable())action();};
@@ -231,9 +246,10 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyC')stance('crouch');
   if(e.code==='KeyZ')stance('crawl');
   if(e.code==='KeyH')heal();
+  if(e.key==='Shift')updateSprint();
   if(e.code==='Space')jump();
 });
-window.addEventListener('keyup',e=>{keys.delete(e.code);releaseAction(e.code,true);});
+window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.key==='Shift')updateSprint();releaseAction(e.code,true);});
 function controls(dt){
   const key=k=>keys.has(k)?1:0;
   input.x=joystickX+key('KeyD')-key('KeyA');
@@ -556,10 +572,10 @@ function drawHud() {
         }
       }
       // When Ron is close, his head can project behind the stacked HUD readouts.
-      if(labelY<y)for(const id of ['vitals','remaining','pause','hint','toast','radio']){
+      if(labelY<y)for(const id of ['vitals','remaining','pause','hint','toast','radio','jump']){
         const b=$(id).getBoundingClientRect();
-        if(b.width&&labelX+56>b.left&&labelX-56<b.right&&labelY+4>b.top&&labelY-font-2<b.bottom)
-          labelY=b.bottom+font+6;
+        if(b.width&&labelX+32>b.left&&labelX-32<b.right&&labelY+4>b.top&&labelY-font-2<b.bottom)
+          labelY=b.bottom+font+3;
       }
       tag(`RON  ${Math.ceil(distance(p,e))} m`,labelX,labelY,'#6bffc1',font);
     }

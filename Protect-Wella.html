@@ -92,6 +92,12 @@ body[data-screen=play] #tools{display:none}
 .round.held,.round:active,.round[aria-pressed=true]{background:#fcb21fda;color:var(--night)}
 #crouch,#crawl{bottom:calc(var(--bottom) + 3.35 * var(--u));left:var(--edge)}
 #crawl{left:calc(var(--edge) + 1.35 * var(--u))}
+#sprint{left:calc(var(--edge) + 3.2 * var(--u));bottom:calc(var(--bottom) + .35 * var(--u))}
+#sprint svg{stroke:var(--gold)}
+#sprint[aria-pressed=true] svg{stroke:var(--night)}
+@media(min-width:780px) and (orientation:landscape){
+  #sprint{left:calc(var(--edge) + 4.2 * var(--u));bottom:calc(var(--bottom) + .85 * var(--u))}
+}
 #crawl svg{width:69%;height:69%}
 #fire{width:calc(var(--u)*1.54);right:calc(var(--edge) + var(--u)*.6);bottom:calc(var(--bottom) + var(--u)*.98);color:#ffcb52;border-color:var(--gold);background:#381c11ab;box-shadow:0 0 0 4px #ffbd293d,inset 0 0 0 3px #ffbd293d}
 #fire.held{background:#ffcb52;color:var(--night)}
@@ -144,9 +150,12 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
 #mute,#exit{min-height:44px;text-decoration:underline;text-underline-offset:3px}
 #exit{margin-left:auto}
 @media(orientation:landscape){
+  #vitals:not(.placed){top:max(6px,env(safe-area-inset-top),2vh)}
   body[data-screen=ending]:before{background:linear-gradient(90deg,#071622ed,#071622b8 39%,transparent 60%)}
 }
 @media(max-width:690px) and (orientation:landscape){
+  #sprint{left:calc(var(--edge) + 3 * var(--u));bottom:var(--bottom)}
+  #swap{font-size:13px;padding-inline:.6em}
   #radio{width:39vw;white-space:normal;font-size:12px}
   #toast{font-size:12px}
   #loading{top:58%;font-size:12px}
@@ -186,6 +195,9 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
   #swap{font-size:13px;bottom:var(--bottom)}
   #stick{left:var(--edge);bottom:calc(var(--bottom) + 52px)}
   #crouch,#crawl{bottom:calc(var(--bottom) + var(--u)*2.8 + 52px)}
+  #sprint{left:calc(var(--edge) + var(--u)*.715);bottom:calc(var(--bottom) + var(--u)*2.8 + 52px)}
+  #crouch{left:calc(var(--edge) + var(--u)*1.95)}
+  #crawl{left:calc(var(--edge) + var(--u)*3.15)}
   #heal{right:var(--edge);width:44px}
   #jump,#reload{bottom:calc(var(--bottom) + 52px)}
   #reload{right:calc(var(--edge) + var(--u)*1.6)}
@@ -236,15 +248,34 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
 #help #hud>[tabindex]:active{cursor:grabbing}
 #help #hud>[aria-pressed=true]{z-index:1;outline:3px solid var(--gold);outline-offset:4px;filter:drop-shadow(0 2px 4px #0c1016)}
 #help #remaining{clip-path:none}
-#editor{position:absolute;z-index:2;left:50%;top:50%;translate:-50% -50%;width:min(360px,100vw - 24px);padding:11px 16px;
+#editor{position:absolute;z-index:2;left:50%;top:50%;translate:-50% -50%;width:min(360px,100vw - 24px);padding:0 16px 8px;
   background:#0c1b28;border-top:4px solid var(--gold);box-shadow:0 8px 25px #03091299;font-size:16px}
 #editor.dragging{opacity:0;pointer-events:none}
 #editor[data-edge=bottom]{top:auto;bottom:var(--edge);translate:-50% 0}
 #editor[data-edge=top]{top:var(--edge);translate:-50% 0}
+#editor.pinned{
+  --top-gap:max(4px,env(safe-area-inset-top));
+  --bottom-gap:max(4px,env(safe-area-inset-bottom));
+  inset:0 auto auto 0;
+  translate:clamp(var(--edge),var(--px),100vw - 100% - var(--edge))
+    clamp(var(--top-gap),var(--py),100dvh - 100% - var(--bottom-gap));
+}
 #editor>div{display:flex;align-items:center;gap:12px}
+#editor.folded{width:max-content;padding:0 6px 0 12px}
+#editor.folded>:not(.edit-head),#editor.folded #sensitivity{display:none}
+#editor .edit-head{gap:4px}
 #edit-title{margin:0;font-size:25px}
-#edit-note{margin-left:auto;font-size:14px;text-align:right;color:#d4e3eb}
+#move-editor,#sensitivity,#fold{min-height:44px}
+#move-editor{gap:7px;cursor:grab;scale:1;text-transform:uppercase;white-space:nowrap}
+#move-editor:active{cursor:grabbing}
+#move-editor svg{width:13px;height:22px;color:#b4c7d2}
+#fold{width:44px;color:var(--gold)}
+#fold[aria-expanded=true] path+path{display:none}
+#sensitivity{margin-left:auto;font:700 17px Condensed,sans-serif;text-decoration:underline;text-underline-offset:3px}
+#editor #edit-note:empty{display:none}
+#edit-note{font-size:14px;color:var(--gold);padding-bottom:4px}
 #editor .edit-options{display:grid;grid-template-columns:auto 1fr;gap:3px 18px;margin:8px 0}
+#editor #speeds{grid-template-columns:1fr}
 #piece,.aim-mode,.adjust{height:44px;font:700 17px Condensed,sans-serif}
 #piece{cursor:pointer;background:#203746;color:white;border:1px solid #8295a2;border-radius:4px;padding:0 5px}
 #editor input{margin:0;cursor:pointer;accent-color:var(--gold)}
@@ -254,17 +285,21 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
 .adjust input{position:absolute;inset:auto 0 0;width:100%;height:24px}
 .adjust output{text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
 .edit-actions button{min-height:44px;font:700 17px Condensed,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:0 .3em}
-#reset-hud{margin-right:auto;color:#d4e3eb}
-#save-hud{width:34%;justify-content:space-around;font-size:19px}
+#editor .edit-actions{gap:4px;justify-content:space-between}
+#reset-hud,#reset-item{color:#d4e3eb}
+#save-hud{width:25%;justify-content:space-around;font-size:19px}
 @media(min-height:381px) and (max-height:420px) and (orientation:landscape){
-  #editor{top:48%;padding:8px 16px}
+  #editor{top:48%;padding:0 16px 6px}
   #editor .edit-options{margin:5px 0;gap:2px 16px}
   #piece,.aim-mode,.adjust{height:40px;font-size:16px;line-height:1}
 }
 @media(max-height:380px),(max-width:360px),(max-height:740px) and (orientation:portrait){
-  #editor{top:46%;width:min(280px,100vw - 18px);padding:4px 10px}
+  #editor{top:46%;width:min(280px,100vw - 28px);padding:0 10px}
   #edit-title{font-size:21px}
-  #editor .edit-options{margin:3px 0;gap:0 14px}
+  #editor .edit-options{margin:0;gap:0 14px}
+  #editor .edit-actions button{font-size:15px;letter-spacing:0;padding:0 2px}
+  #editor #save-hud{font-size:16px}
+  #sensitivity{font-size:15px}
   #piece,.aim-mode,.adjust{height:32px;font-size:15px;line-height:1}
   .adjust input{padding-top:6px}
   #hold-aim{width:17px;height:17px}
@@ -272,12 +307,15 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
 }
 @media(max-width:600px) and (orientation:landscape){
   #editor{width:256px}
+  .editing #toast{top:calc(var(--top) + 2.45em)}
+  .editing #radio{bottom:calc(var(--bottom) + 48px)}
 }
 @media(max-height:740px) and (orientation:portrait){
   #editor{top:46%}
 }
 @media(max-height:600px) and (orientation:portrait){
   #editor{top:40.6%}
+  .editing #radio{top:107px}
   #aim{bottom:calc(var(--bottom) + var(--u)*2.8 + 52px)}
   #help{padding:12px;font-size:14px;line-height:1.2}
   #help dl{gap:.32em .65em;margin:.65em 0}
@@ -285,6 +323,25 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
   #help .help-actions{gap:.75em}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+@media(orientation:landscape){
+  #hud:has(#fire.placed) #vitals:not(.placed) :is(#ally,#armor){
+    position:fixed;left:24vw;bottom:var(--bottom);font-size:clamp(11px,2vmin,16px);padding-inline:.3em
+  }
+  #hud:has(#fire.placed) #vitals:not(.placed){filter:none}
+  #hud:has(#fire.placed) #vitals:not(.placed) #ally{bottom:calc(var(--bottom) + 2em)}
+  #radio:not(.placed){bottom:calc(var(--bottom) + max(52px,1.1 * var(--u)))}
+  #editor:not(.pinned){left:44.7%}
+}
+@media(orientation:landscape) and (max-width:759px){
+  #editor:not(.pinned){left:46.7%}
+  #editor:not(.folded):not(.pinned){width:248px}
+}
+@media(orientation:landscape) and (max-width:990px){
+  #editor:not(.folded){width:262px;padding-inline:10px}
+  #editor .edit-actions button{font-size:15px;letter-spacing:0;padding:0 2px}
+  #editor #save-hud{font-size:16px}
+  #sensitivity{font-size:15px}
+}
 
 /* Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 
@@ -630,6 +687,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div id="toast" role="status"></div>
       <div id="radio" role="status" hidden><b>Ron</b><span></span></div>
       <div id="stick" role="group" aria-label="Drag to move"><div id="knob"></div></div>
+      <button id="sprint" class="round" aria-label="Drag joystick here to sprint" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 8-7 8 7m-16 7 8-7 8 7" stroke-width="3"/></svg>
+      </button>
       <button id="crawl" class="round" aria-label="Crawl, slide left or right to lean" aria-pressed="false">
         <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M4 7h20m-16-4L4 7l4 4m12-8 4 4-4 4" stroke-width="1.8"/><circle cx="19" cy="14.5" r="2.3" fill="currentColor" stroke="none"/><path d="m2 16 4 4 5-2 5-1 3 4h7M2 21h6l3-3" stroke-width="2.6"/></svg>
       </button>
@@ -679,7 +739,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <h2 id="help-title">How to play</h2>
     <p>Clear 10 hostiles. Ron heals once. Zero HP ends the mission.</p>
     <dl>
-      <dt>Move</dt><dd>Stick or WASD. Drag to look.</dd>
+      <dt>Move</dt><dd>Stick or WASD. Sprint: drag stick onto arrows or hold Shift.</dd>
       <dt>Fire</dt><dd>Bullet or F. Aim: sight or Q.</dd>
       <dt>Crouch</dt><dd>Tap or press C. Repeat to stand.</dd>
       <dt>Crawl</dt><dd>Tap or Z. Lean: slide sideways or hold J/L.</dd>
@@ -697,17 +757,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </div>
     <section id="editor" hidden>
       <div class="edit-head">
-        <h2 id="edit-title">Edit HUD</h2>
-        <span id="edit-note" role="status">Drag to move</span>
+        <h2 id="edit-title"><button id="move-editor" aria-label="Edit HUD: drag or use arrow keys to move"><svg viewBox="0 0 12 20" aria-hidden="true"><path stroke-width="3" stroke-linecap="round" d="M3 4h.1M9 4h.1M3 10h.1M9 10h.1M3 16h.1M9 16h.1"/></svg>Edit HUD</button></h2>
+        <button id="sensitivity" aria-expanded="false" aria-controls="speeds">Sensitivity</button>
+        <button id="fold" aria-label="Minimize editor" aria-expanded="true" aria-controls="options speeds edit-actions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/><path d="M12 4v16"/></svg></button>
       </div>
-      <div class="edit-options">
+      <div id="edit-note" role="status"></div>
+      <div class="edit-options" id="options">
         <select id="piece" aria-label="HUD item"></select>
         <div class="adjust"><label for="size">Size</label><input type="range" id="size" min="75" max="175" step="5"><output id="scale-value" for="size"></output></div>
         <label class="aim-mode"><input id="hold-aim" type="checkbox">Hold to aim</label>
         <div class="adjust"><label for="opacity">Opacity</label><input type="range" id="opacity" min="10" max="100" step="5"><output id="opacity-value" for="opacity"></output></div>
       </div>
-      <div class="edit-actions">
-        <button id="reset-hud">Reset</button>
+      <div class="edit-options" id="speeds" hidden>
+        <div class="adjust"><label for="camera-speed">Camera sensitivity</label><input type="range" id="camera-speed" min="25" max="200" step="5"><output id="camera-value" for="camera-speed"></output></div>
+        <div class="adjust"><label for="aim-speed">Aim sensitivity</label><input type="range" id="aim-speed" min="25" max="200" step="5"><output id="aim-value" for="aim-speed"></output></div>
+      </div>
+      <div class="edit-actions" id="edit-actions">
+        <button id="reset-item">Reset item</button>
+        <button id="reset-hud">Reset all</button>
         <button id="cancel-hud">Cancel</button>
         <button id="save-hud" class="action">Save<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 6 6L21 5" stroke-width="3"/></svg></button>
       </div>
@@ -1951,7 +2018,7 @@ const lines={
   plaza:['Ron','Happy birthday, Wella. Make a wish!',23.892,1.97],
   victory:['Ron','Wella, you don’t have to fight every battle alone. In this game and in real life, I’ll always be by your side. Happy birthday, Wella. I love you.',26.036,7.06]
 };
-const input={x:0,z:0,shoot:false,aim:false,lean:0,preview:false};
+const input={x:0,z:0,shoot:false,aim:false,lean:0,preview:false,sprint:false,cameraSpeed:1,aimSpeed:1};
 let player,romelo,enemies,actors,shots,fragments,mission;
 function actor(role,x,z,hp) {
   return {role,x,z,y:0,yaw:0,hp,maxHP:hp,stride:0,phase:0,cool:0,flash:0,hurt:0,death:0,route:[],plan:0};
@@ -2341,7 +2408,7 @@ function tracer(a,b,team) {
   for(let i=0;i<4;i++)fragments.push({pos:b,v:[rand(-1,1),rand(0,2),rand(-1,1)],life:rand(.14,.3)});
 }
 function look(x,y) {
-  const f=1-player.ads*(player.gun.kind==='sniper'?.78:.53);
+  const f=(1-player.ads*(player.gun.kind==='sniper'?.78:.53))*mix(input.cameraSpeed,input.aimSpeed,player.ads);
   player.yaw+=x*f;
   if(x&&player.lean)lean(player);
   player.pitch=clamp(player.pitch-y*f,-1.13,1.07);
@@ -2436,7 +2503,8 @@ function stepPlayer(dt) {
   if(p.climbing)climb(p,dt);
   else{
     const len=Math.max(1,hypot(input.x,input.z));
-    const speed=dt*(p.ads>0.5?3.35:5.65)*(p.stance==='crawl'?.29:p.stance==='crouch'?.62:1)/len;
+    const running=input.sprint&&p.stance==='stand'&&!input.aim&&!input.shoot&&!input.preview&&!input.lean;
+    const speed=dt*(p.ads>0.5?3.35:running?8:5.65)*(p.stance==='crawl'?.29:p.stance==='crouch'?.62:1)/len;
     mission.step+=move(p,(input.x*cos(p.yaw)+input.z*sin(p.yaw))*speed,(input.x*sin(p.yaw)-input.z*cos(p.yaw))*speed);
     const floor=p.deck?.height||0;
     p.vel-=16*dt;p.y=Math.max(floor,p.y+p.vel*dt);
@@ -2726,19 +2794,23 @@ function simulate(dt) {
 
 'use strict';
 const hudLayout=(()=>{
-  const names={fire:'Fire',stick:'Joystick',aim:'Aim',jump:'Jump',crouch:'Crouch',crawl:'Crawl / lean',reload:'Reload',frag:'Grenade',heal:'Heal',
+  const names={fire:'Fire',stick:'Joystick',sprint:'Sprint',aim:'Aim',jump:'Jump',crouch:'Crouch',crawl:'Crawl / lean',reload:'Reload',frag:'Grenade',heal:'Heal',
     swap:'Weapon',pause:'Pause',vitals:'Health',remaining:'Hostiles',radar:'Radar',toast:'Alerts',radio:'Radio'};
   const ids=Object.keys(names),key='protect-wella.hud.v1';
   const field=$('hud'),preview=field.cloneNode(true),dialog=$('help'),panel=$('editor');
   const piece=$('piece'),size=$('size'),opacity=$('opacity'),hold=$('hold-aim'),note=$('edit-note');
+  const grip=$('move-editor'),fold=$('fold'),speeds=$('speeds'),settings=$('sensitivity');
+  const sliders=['camera','aim'];
   const maxSize=id=>id==='fire'||id==='aim'?250:175;
   const orientation=()=>innerWidth>innerHeight?'landscape':'portrait';
   const buttons=[...preview.querySelectorAll('button,#stick')];
   const unchecked=new Set();
-  let saved={portrait:{opacity:{}},landscape:{opacity:{}},holdAim:false},draft,drag,direct;
+  let saved={portrait:{opacity:{}},landscape:{opacity:{}},holdAim:null,camera:100,aim:100},draft,drag,direct;
   try{
     const data=JSON.parse(localStorage.getItem(key));
-    saved.holdAim=data?.holdAim===true;
+    if(typeof data?.holdAim==='boolean')saved.holdAim=data.holdAim;
+    saved.landscape.preset=!data?.landscape||data.landscape.preset===true;
+    for(const id of sliders)if(Number.isFinite(data?.[id])&&data[id]>=25&&data[id]<=200)saved[id]=data[id];
     for(const mode of ['portrait','landscape'])for(const id of ids){
       const p=data?.[mode]?.[id];
       if(Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&
@@ -2749,9 +2821,36 @@ const hudLayout=(()=>{
   }catch{} // File viewers may disable persistent storage.
 
   const current=()=> (draft||saved)[orientation()];
+  // Normalized positions from the landscape reference. Leave room for the
+  // radar and the stick's sprint lane on shorter screens.
+  let preset={};
+  function landscapePreset(){
+    if(orientation()!=='landscape'||current().preset===false)return {};
+    const w=innerWidth,h=innerHeight,u=clamp(h*.104,48,76);
+    const compact=w<760,stickScale=h<375?85:100;
+    const radius=u*1.215*stickScale/100;
+    const x=Math.max(.132,(radius+16)/w),y=Math.min(.803*h,h-radius-12);
+    const sprintY=y-radius-u/2-5;
+    const top=h<460?65:.105*h;
+    const scale=clamp(Math.floor((sprintY-u/2-4-top)/(u*1.54)*20)*5,75,250);
+    const aimScale=compact?175:250;
+    const aimX=compact?.766:Math.min(.75,1-(Math.max(14,w*.02)+Math.max(44,Math.min(58,h*.06))+16+Math.min(124,h*.204+2)+u*1.25)/w);
+    const aimY=compact?(Math.min(124,h*.204+2)+16+u*.875)/h:.28;
+    const lower=aimY+u*(aimScale/200+.62)/h;
+    return {
+      fire:[compact?.155:.178,Math.max(.30,(top+u*1.54*scale/200)/h),scale],
+      stick:[x,y/h,stickScale],sprint:[x,sprintY/h,100],
+      aim:[aimX,aimY,aimScale],jump:[compact?.918:Math.min(.649,aimX-u*1.92/w),Math.max(.337,aimY),100],
+      crouch:[compact?.735:aimX-u/w,lower,100],crawl:[compact?.836:aimX+.55*u/w,lower+.03,100],
+      reload:[.832,.908,100],heal:[Math.max(.636,.5+(compact?98:110)/w),1-(u/2+Math.max(14,.04*h))/h,100],
+      frag:[.936,.72,100]
+    };
+  }
+  const position=id=>current()[id]??preset[id];
+  const alpha=id=>current().opacity[id]??((id==='fire'||id==='aim')&&preset[id]?45:100);
   function place(id){
-    const el=$(id),item=id==='hint'?'toast':id,p=current()[item];
-    el.style.setProperty('--alpha',(current().opacity[item]??100)/100);
+    const el=$(id),item=id==='hint'?'toast':id,p=position(item);
+    el.style.setProperty('--alpha',alpha(item)/100);
     el.classList.toggle('placed',!!p);
     if(!p)return;
     el.style.setProperty('--cx',p[0]*100+'vw');
@@ -2759,9 +2858,13 @@ const hudLayout=(()=>{
     el.style.setProperty('--zoom',p[2]/100);
   }
   function apply(){
+    preset=landscapePreset();
+    input.cameraSpeed=saved.camera/100;
+    input.aimSpeed=saved.aim/100;
     for(const id of ids)place(id);
     place('hint');
     if(draft){
+      hold.checked=draft.holdAim??(orientation()==='landscape');
       drag=null;
       panel.classList.remove('dragging');
       select(piece.value);
@@ -2776,11 +2879,11 @@ const hudLayout=(()=>{
     piece.value=id;
     for(const item of ids)$(item).setAttribute('aria-pressed',String(item===id));
     size.max=maxSize(id);
-    size.value=current()[id]?.[2]??100;
-    opacity.value=current().opacity[id]??100;
+    size.value=position(id)?.[2]??100;
+    opacity.value=alpha(id);
     percent(size,'scale-value');
     percent(opacity,'opacity-value');
-    note.textContent='Drag or tap to move';
+    note.textContent='';
   }
   function overlap(){
     const bounds=buttons.map(el=>el.getBoundingClientRect());
@@ -2793,11 +2896,63 @@ const hudLayout=(()=>{
     // Only a settled, conflict-free layout may be saved after rotating away.
     if(overlap())unchecked.add(orientation());
     else unchecked.delete(orientation());
+    if(panel.classList.contains('pinned'))return;
     // Keep the selected control reachable even when dragged into the inspector.
     panel.removeAttribute('data-edge');
     const item=$(piece.value).getBoundingClientRect(),b=panel.getBoundingClientRect();
     if(item.right>b.left&&item.left<b.right&&item.bottom>b.top&&item.top<b.bottom)
       panel.dataset.edge=item.y+item.height/2>innerHeight/2?'top':'bottom';
+  }
+  function pin(x,y){
+    panel.removeAttribute('data-edge');
+    panel.classList.add('pinned');
+    panel.style.setProperty('--px',x+'px');
+    panel.style.setProperty('--py',y+'px');
+  }
+  grip.onpointerdown=e=>{
+    if(drag||e.button!==0)return;
+    const b=panel.getBoundingClientRect();
+    drag={grip:e.pointerId,x:e.clientX-b.left,y:e.clientY-b.top};
+    grip.setPointerCapture(e.pointerId);
+  };
+  grip.onpointermove=e=>{
+    if(drag?.grip!==e.pointerId)return;
+    pin(e.clientX-drag.x,e.clientY-drag.y);
+  };
+  grip.onlostpointercapture=e=>{if(drag?.grip===e.pointerId)drag=null;};
+  grip.onkeydown=e=>{
+    if(!e.key.startsWith('Arrow'))return;
+    e.preventDefault();
+    const b=panel.getBoundingClientRect(),step=e.shiftKey?40:10;
+    pin(b.x+step*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),b.y+step*((e.key==='ArrowDown')-(e.key==='ArrowUp')));
+  };
+  fold.onclick=()=>{
+    const b=panel.getBoundingClientRect();
+    const small=panel.classList.toggle('folded');
+    fold.setAttribute('aria-expanded',String(!small));
+    fold.setAttribute('aria-label',small?'Expand editor':'Minimize editor');
+    pin(b.right-panel.offsetWidth,b.top);
+  };
+  function showSpeeds(open){
+    speeds.hidden=!open;
+    $('options').hidden=open;
+    $('reset-hud').hidden=open;
+    $('reset-item').textContent=open?'Reset sensitivity':'Reset item';
+    settings.setAttribute('aria-expanded',String(open));
+    settings.textContent=open?'Controls':'Sensitivity';
+    note.textContent='';
+  }
+  settings.onclick=()=>showSpeeds(speeds.hidden);
+  function setSpeeds(values){
+    for(const id of sliders){
+      const slider=$(id+'-speed');
+      slider.value=values[id];
+      percent(slider,id+'-value');
+    }
+  }
+  for(const id of sliders){
+    const slider=$(id+'-speed');
+    slider.oninput=()=>percent(slider,id+'-value');
   }
   function moveTo(x,y){
     const id=piece.value;
@@ -2812,6 +2967,7 @@ const hudLayout=(()=>{
   }
   // A drag is not a scroll fling: Chromium otherwise eats the next quick tap.
   preview.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  grip.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
   for(const id of ids){
     piece.add(new Option(names[id],id));
     const el=preview.querySelector('#'+id);
@@ -2853,6 +3009,7 @@ const hudLayout=(()=>{
     }
   };
   piece.onchange=()=>{select(piece.value);dock();};
+  hold.onchange=()=>{draft.holdAim=hold.checked;};
   size.oninput=()=>adjust(0,0);
   size.onchange=dock;
   opacity.oninput=()=>{
@@ -2860,14 +3017,29 @@ const hudLayout=(()=>{
     place(piece.value);
     percent(opacity,'opacity-value');
   };
-  $('reset-hud').onclick=()=>{draft[orientation()]={opacity:{}};apply();};
+  $('reset-item').onclick=()=>{
+    if(!speeds.hidden){setSpeeds({camera:100,aim:100});return;}
+    delete current()[piece.value];
+    delete current().opacity[piece.value];
+    apply();
+  };
+  $('reset-hud').onclick=()=>{
+    draft[orientation()]={opacity:{},preset:true};
+    draft.holdAim=null;
+    apply();
+  };
 
   function edit(fromMenu){
     direct=fromMenu;
     if(direct)openHelp();
     unchecked.clear();
     draft=structuredClone(saved);
-    hold.checked=saved.holdAim;
+    hold.checked=saved.holdAim??(orientation()==='landscape');
+    panel.classList.remove('pinned','folded');
+    fold.setAttribute('aria-expanded','true');
+    fold.setAttribute('aria-label','Minimize editor');
+    showSpeeds(false);
+    setSpeeds(saved);
     // Use a live-size preview without any of the combat input listeners.
     field.remove();
     dialog.prepend(preview);
@@ -2892,6 +3064,7 @@ const hudLayout=(()=>{
     if(save){
       const clash=overlap();
       if(clash){
+        showSpeeds(false);
         select(clash[0]);dock();
         note.textContent=`Separate ${names[clash[0]]} and ${names[clash[1]]}`;
         return;
@@ -2901,7 +3074,7 @@ const hudLayout=(()=>{
         note.textContent=`Rotate to check ${[...unchecked][0]}`;
         return;
       }
-      draft.holdAim=hold.checked;
+      for(const id of sliders)draft[id]=Number($(id+'-speed').value);
       saved=draft;
       try{localStorage.setItem(key,JSON.stringify(saved));}catch{}
     }
@@ -2922,7 +3095,7 @@ const hudLayout=(()=>{
   $('save-hud').onclick=()=>finish(true);
   dialog.oncancel=e=>{if(draft){e.preventDefault();finish(false);}};
   apply();
-  return {apply,get editing(){return !!draft;},get holdAim(){return saved.holdAim;}};
+  return {apply,get editing(){return !!draft;},get holdAim(){return saved.holdAim??(orientation()==='landscape');}};
 })();
 
 'use strict';
@@ -3011,15 +3184,17 @@ const keys=new Set();
 let stickId=null,turnId=null,fireId=null;
 let stickX,stickY,joystickX=0,joystickZ=0;
 const dragAt=new Map();
-let stickRadius,held={};
+let stickRadius,held={},onSprint=false;
 function clearInput(){
   keys.clear();dragAt.clear();
   held={};
   stickId=turnId=fireId=null;
+  onSprint=false;
   joystickX=joystickZ=0;
   $('knob').style.transform='';
   $('fire').classList.remove('held');
-  input.shoot=input.aim=input.preview=false;
+  input.shoot=input.aim=input.preview=input.sprint=false;
+  $('sprint').setAttribute('aria-pressed','false');
   input.x=input.z=input.lean=0;
   if(player)player.lean=0;
   $('aim').setAttribute('aria-pressed','false');
@@ -3057,10 +3232,15 @@ function handleMove(e) {
   if(!playable())return;
   const {pointerId:id,clientX:x,clientY:y}=e;
   if(id===stickId){
-    const radius=$('stick').clientWidth*.41;
+    const stick=$('stick'),target=$('sprint').getBoundingClientRect();
+    const dx=target.x+target.width/2-stickX,dy=target.y+target.height/2-stickY;
+    onSprint=hypot(x-stickX-dx,y-stickY-dy)<=target.width/2;
+    updateSprint();
+    const radius=stick.clientWidth*.41;
     const length=Math.max(stickRadius,hypot(x-stickX,y-stickY));
     joystickX=(x-stickX)/length;joystickZ=(stickY-y)/length;
-    $('knob').style.transform=`translate(${joystickX*radius}px,${-joystickZ*radius}px)`;
+    const reach=onSprint?hypot(x-stickX,y-stickY)/stickRadius:1;
+    $('knob').style.transform=`translate(${joystickX*radius*reach}px,${-joystickZ*radius*reach}px)`;
   }else if(held.crawl?.id===id){
     const h=held.crawl,dx=x-h.x;
     if(abs(dx)>9)h.dragged=true;
@@ -3107,6 +3287,8 @@ function release(e){
   releaseAction(id,e.type==='pointerup');
   if(stickId===id) {
     stickId=null;
+    onSprint=false;
+    updateSprint();
     joystickX=joystickZ=0;
     $('knob').style.transform='';
   }
@@ -3126,6 +3308,12 @@ $('fire').onclick=e=>{
   if(!e.detail&&playable()&&!player.cool&&!player.reload&&!player.switching)playerFire();
 };
 // A second thumb gets pointer events but no click while the stick is held.
+function updateSprint(){
+  const active=stickId!==null?onSprint:keys.has('ShiftLeft')||keys.has('ShiftRight');
+  if(input.sprint===active)return;
+  input.sprint=active;
+  $('sprint').setAttribute('aria-pressed',String(active));
+}
 for(const [id,action] of Object.entries({reload,jump,swap,heal,crouch:()=>stance('crouch')})){
   $(id).onpointerdown=e=>{if(e.button===0&&playable())action();};
   $(id).onclick=e=>{if(!e.detail&&playable())action();};
@@ -3158,9 +3346,10 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyC')stance('crouch');
   if(e.code==='KeyZ')stance('crawl');
   if(e.code==='KeyH')heal();
+  if(e.key==='Shift')updateSprint();
   if(e.code==='Space')jump();
 });
-window.addEventListener('keyup',e=>{keys.delete(e.code);releaseAction(e.code,true);});
+window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.key==='Shift')updateSprint();releaseAction(e.code,true);});
 function controls(dt){
   const key=k=>keys.has(k)?1:0;
   input.x=joystickX+key('KeyD')-key('KeyA');
@@ -3483,10 +3672,10 @@ function drawHud() {
         }
       }
       // When Ron is close, his head can project behind the stacked HUD readouts.
-      if(labelY<y)for(const id of ['vitals','remaining','pause','hint','toast','radio']){
+      if(labelY<y)for(const id of ['vitals','remaining','pause','hint','toast','radio','jump']){
         const b=$(id).getBoundingClientRect();
-        if(b.width&&labelX+56>b.left&&labelX-56<b.right&&labelY+4>b.top&&labelY-font-2<b.bottom)
-          labelY=b.bottom+font+6;
+        if(b.width&&labelX+32>b.left&&labelX-32<b.right&&labelY+4>b.top&&labelY-font-2<b.bottom)
+          labelY=b.bottom+font+3;
       }
       tag(`RON  ${Math.ceil(distance(p,e))} m`,labelX,labelY,'#6bffc1',font);
     }

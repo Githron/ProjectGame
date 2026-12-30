@@ -43,7 +43,7 @@ const lines={
   plaza:['Ron','Happy birthday, Wella. Make a wish!',23.892,1.97],
   victory:['Ron','Wella, you don’t have to fight every battle alone. In this game and in real life, I’ll always be by your side. Happy birthday, Wella. I love you.',26.036,7.06]
 };
-const input={x:0,z:0,shoot:false,aim:false,lean:0,preview:false};
+const input={x:0,z:0,shoot:false,aim:false,lean:0,preview:false,sprint:false,cameraSpeed:1,aimSpeed:1};
 let player,romelo,enemies,actors,shots,fragments,mission;
 function actor(role,x,z,hp) {
   return {role,x,z,y:0,yaw:0,hp,maxHP:hp,stride:0,phase:0,cool:0,flash:0,hurt:0,death:0,route:[],plan:0};
@@ -433,7 +433,7 @@ function tracer(a,b,team) {
   for(let i=0;i<4;i++)fragments.push({pos:b,v:[rand(-1,1),rand(0,2),rand(-1,1)],life:rand(.14,.3)});
 }
 function look(x,y) {
-  const f=1-player.ads*(player.gun.kind==='sniper'?.78:.53);
+  const f=(1-player.ads*(player.gun.kind==='sniper'?.78:.53))*mix(input.cameraSpeed,input.aimSpeed,player.ads);
   player.yaw+=x*f;
   if(x&&player.lean)lean(player);
   player.pitch=clamp(player.pitch-y*f,-1.13,1.07);
@@ -528,7 +528,8 @@ function stepPlayer(dt) {
   if(p.climbing)climb(p,dt);
   else{
     const len=Math.max(1,hypot(input.x,input.z));
-    const speed=dt*(p.ads>0.5?3.35:5.65)*(p.stance==='crawl'?.29:p.stance==='crouch'?.62:1)/len;
+    const running=input.sprint&&p.stance==='stand'&&!input.aim&&!input.shoot&&!input.preview&&!input.lean;
+    const speed=dt*(p.ads>0.5?3.35:running?8:5.65)*(p.stance==='crawl'?.29:p.stance==='crouch'?.62:1)/len;
     mission.step+=move(p,(input.x*cos(p.yaw)+input.z*sin(p.yaw))*speed,(input.x*sin(p.yaw)-input.z*cos(p.yaw))*speed);
     const floor=p.deck?.height||0;
     p.vel-=16*dt;p.y=Math.max(floor,p.y+p.vel*dt);

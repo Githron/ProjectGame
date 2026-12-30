@@ -1,18 +1,22 @@
 'use strict';
 const hudLayout=(()=>{
-  const names={fire:'Fire',stick:'Joystick',aim:'Aim',jump:'Jump',crouch:'Crouch',crawl:'Crawl / lean',reload:'Reload',frag:'Grenade',heal:'Heal',
+  const names={fire:'Fire',stick:'Joystick',sprint:'Sprint',aim:'Aim',jump:'Jump',crouch:'Crouch',crawl:'Crawl / lean',reload:'Reload',frag:'Grenade',heal:'Heal',
     swap:'Weapon',pause:'Pause',vitals:'Health',remaining:'Hostiles',radar:'Radar',toast:'Alerts',radio:'Radio'};
   const ids=Object.keys(names),key='protect-wella.hud.v1';
   const field=$('hud'),preview=field.cloneNode(true),dialog=$('help'),panel=$('editor');
   const piece=$('piece'),size=$('size'),opacity=$('opacity'),hold=$('hold-aim'),note=$('edit-note');
+  const grip=$('move-editor'),fold=$('fold'),speeds=$('speeds'),settings=$('sensitivity');
+  const sliders=['camera','aim'];
   const maxSize=id=>id==='fire'||id==='aim'?250:175;
   const orientation=()=>innerWidth>innerHeight?'landscape':'portrait';
   const buttons=[...preview.querySelectorAll('button,#stick')];
   const unchecked=new Set();
-  let saved={portrait:{opacity:{}},landscape:{opacity:{}},holdAim:false},draft,drag,direct;
+  let saved={portrait:{opacity:{}},landscape:{opacity:{}},holdAim:null,camera:100,aim:100},draft,drag,direct;
   try{
     const data=JSON.parse(localStorage.getItem(key));
-    saved.holdAim=data?.holdAim===true;
+    if(typeof data?.holdAim==='boolean')saved.holdAim=data.holdAim;
+    saved.landscape.preset=!data?.landscape||data.landscape.preset===true;
+    for(const id of sliders)if(Number.isFinite(data?.[id])&&data[id]>=25&&data[id]<=200)saved[id]=data[id];
     for(const mode of ['portrait','landscape'])for(const id of ids){
       const p=data?.[mode]?.[id];
       if(Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&
@@ -23,9 +27,36 @@ const hudLayout=(()=>{
   }catch{} // File viewers may disable persistent storage.
 
   const current=()=> (draft||saved)[orientation()];
+  // Normalized positions from the landscape reference. Leave room for the
+  // radar and the stick's sprint lane on shorter screens.
+  let preset={};
+  function landscapePreset(){
+    if(orientation()!=='landscape'||current().preset===false)return {};
+    const w=innerWidth,h=innerHeight,u=clamp(h*.104,48,76);
+    const compact=w<760,stickScale=h<375?85:100;
+    const radius=u*1.215*stickScale/100;
+    const x=Math.max(.132,(radius+16)/w),y=Math.min(.803*h,h-radius-12);
+    const sprintY=y-radius-u/2-5;
+    const top=h<460?65:.105*h;
+    const scale=clamp(Math.floor((sprintY-u/2-4-top)/(u*1.54)*20)*5,75,250);
+    const aimScale=compact?175:250;
+    const aimX=compact?.766:Math.min(.75,1-(Math.max(14,w*.02)+Math.max(44,Math.min(58,h*.06))+16+Math.min(124,h*.204+2)+u*1.25)/w);
+    const aimY=compact?(Math.min(124,h*.204+2)+16+u*.875)/h:.28;
+    const lower=aimY+u*(aimScale/200+.62)/h;
+    return {
+      fire:[compact?.155:.178,Math.max(.30,(top+u*1.54*scale/200)/h),scale],
+      stick:[x,y/h,stickScale],sprint:[x,sprintY/h,100],
+      aim:[aimX,aimY,aimScale],jump:[compact?.918:Math.min(.649,aimX-u*1.92/w),Math.max(.337,aimY),100],
+      crouch:[compact?.735:aimX-u/w,lower,100],crawl:[compact?.836:aimX+.55*u/w,lower+.03,100],
+      reload:[.832,.908,100],heal:[Math.max(.636,.5+(compact?98:110)/w),1-(u/2+Math.max(14,.04*h))/h,100],
+      frag:[.936,.72,100]
+    };
+  }
+  const position=id=>current()[id]??preset[id];
+  const alpha=id=>current().opacity[id]??((id==='fire'||id==='aim')&&preset[id]?45:100);
   function place(id){
-    const el=$(id),item=id==='hint'?'toast':id,p=current()[item];
-    el.style.setProperty('--alpha',(current().opacity[item]??100)/100);
+    const el=$(id),item=id==='hint'?'toast':id,p=position(item);
+    el.style.setProperty('--alpha',alpha(item)/100);
     el.classList.toggle('placed',!!p);
     if(!p)return;
     el.style.setProperty('--cx',p[0]*100+'vw');
@@ -33,9 +64,13 @@ const hudLayout=(()=>{
     el.style.setProperty('--zoom',p[2]/100);
   }
   function apply(){
+    preset=landscapePreset();
+    input.cameraSpeed=saved.camera/100;
+    input.aimSpeed=saved.aim/100;
     for(const id of ids)place(id);
     place('hint');
     if(draft){
+      hold.checked=draft.holdAim??(orientation()==='landscape');
       drag=null;
       panel.classList.remove('dragging');
       select(piece.value);
@@ -50,11 +85,11 @@ const hudLayout=(()=>{
     piece.value=id;
     for(const item of ids)$(item).setAttribute('aria-pressed',String(item===id));
     size.max=maxSize(id);
-    size.value=current()[id]?.[2]??100;
-    opacity.value=current().opacity[id]??100;
+    size.value=position(id)?.[2]??100;
+    opacity.value=alpha(id);
     percent(size,'scale-value');
     percent(opacity,'opacity-value');
-    note.textContent='Drag or tap to move';
+    note.textContent='';
   }
   function overlap(){
     const bounds=buttons.map(el=>el.getBoundingClientRect());
@@ -67,11 +102,63 @@ const hudLayout=(()=>{
     // Only a settled, conflict-free layout may be saved after rotating away.
     if(overlap())unchecked.add(orientation());
     else unchecked.delete(orientation());
+    if(panel.classList.contains('pinned'))return;
     // Keep the selected control reachable even when dragged into the inspector.
     panel.removeAttribute('data-edge');
     const item=$(piece.value).getBoundingClientRect(),b=panel.getBoundingClientRect();
     if(item.right>b.left&&item.left<b.right&&item.bottom>b.top&&item.top<b.bottom)
       panel.dataset.edge=item.y+item.height/2>innerHeight/2?'top':'bottom';
+  }
+  function pin(x,y){
+    panel.removeAttribute('data-edge');
+    panel.classList.add('pinned');
+    panel.style.setProperty('--px',x+'px');
+    panel.style.setProperty('--py',y+'px');
+  }
+  grip.onpointerdown=e=>{
+    if(drag||e.button!==0)return;
+    const b=panel.getBoundingClientRect();
+    drag={grip:e.pointerId,x:e.clientX-b.left,y:e.clientY-b.top};
+    grip.setPointerCapture(e.pointerId);
+  };
+  grip.onpointermove=e=>{
+    if(drag?.grip!==e.pointerId)return;
+    pin(e.clientX-drag.x,e.clientY-drag.y);
+  };
+  grip.onlostpointercapture=e=>{if(drag?.grip===e.pointerId)drag=null;};
+  grip.onkeydown=e=>{
+    if(!e.key.startsWith('Arrow'))return;
+    e.preventDefault();
+    const b=panel.getBoundingClientRect(),step=e.shiftKey?40:10;
+    pin(b.x+step*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),b.y+step*((e.key==='ArrowDown')-(e.key==='ArrowUp')));
+  };
+  fold.onclick=()=>{
+    const b=panel.getBoundingClientRect();
+    const small=panel.classList.toggle('folded');
+    fold.setAttribute('aria-expanded',String(!small));
+    fold.setAttribute('aria-label',small?'Expand editor':'Minimize editor');
+    pin(b.right-panel.offsetWidth,b.top);
+  };
+  function showSpeeds(open){
+    speeds.hidden=!open;
+    $('options').hidden=open;
+    $('reset-hud').hidden=open;
+    $('reset-item').textContent=open?'Reset sensitivity':'Reset item';
+    settings.setAttribute('aria-expanded',String(open));
+    settings.textContent=open?'Controls':'Sensitivity';
+    note.textContent='';
+  }
+  settings.onclick=()=>showSpeeds(speeds.hidden);
+  function setSpeeds(values){
+    for(const id of sliders){
+      const slider=$(id+'-speed');
+      slider.value=values[id];
+      percent(slider,id+'-value');
+    }
+  }
+  for(const id of sliders){
+    const slider=$(id+'-speed');
+    slider.oninput=()=>percent(slider,id+'-value');
   }
   function moveTo(x,y){
     const id=piece.value;
@@ -86,6 +173,7 @@ const hudLayout=(()=>{
   }
   // A drag is not a scroll fling: Chromium otherwise eats the next quick tap.
   preview.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  grip.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
   for(const id of ids){
     piece.add(new Option(names[id],id));
     const el=preview.querySelector('#'+id);
@@ -127,6 +215,7 @@ const hudLayout=(()=>{
     }
   };
   piece.onchange=()=>{select(piece.value);dock();};
+  hold.onchange=()=>{draft.holdAim=hold.checked;};
   size.oninput=()=>adjust(0,0);
   size.onchange=dock;
   opacity.oninput=()=>{
@@ -134,14 +223,29 @@ const hudLayout=(()=>{
     place(piece.value);
     percent(opacity,'opacity-value');
   };
-  $('reset-hud').onclick=()=>{draft[orientation()]={opacity:{}};apply();};
+  $('reset-item').onclick=()=>{
+    if(!speeds.hidden){setSpeeds({camera:100,aim:100});return;}
+    delete current()[piece.value];
+    delete current().opacity[piece.value];
+    apply();
+  };
+  $('reset-hud').onclick=()=>{
+    draft[orientation()]={opacity:{},preset:true};
+    draft.holdAim=null;
+    apply();
+  };
 
   function edit(fromMenu){
     direct=fromMenu;
     if(direct)openHelp();
     unchecked.clear();
     draft=structuredClone(saved);
-    hold.checked=saved.holdAim;
+    hold.checked=saved.holdAim??(orientation()==='landscape');
+    panel.classList.remove('pinned','folded');
+    fold.setAttribute('aria-expanded','true');
+    fold.setAttribute('aria-label','Minimize editor');
+    showSpeeds(false);
+    setSpeeds(saved);
     // Use a live-size preview without any of the combat input listeners.
     field.remove();
     dialog.prepend(preview);
@@ -166,6 +270,7 @@ const hudLayout=(()=>{
     if(save){
       const clash=overlap();
       if(clash){
+        showSpeeds(false);
         select(clash[0]);dock();
         note.textContent=`Separate ${names[clash[0]]} and ${names[clash[1]]}`;
         return;
@@ -175,7 +280,7 @@ const hudLayout=(()=>{
         note.textContent=`Rotate to check ${[...unchecked][0]}`;
         return;
       }
-      draft.holdAim=hold.checked;
+      for(const id of sliders)draft[id]=Number($(id+'-speed').value);
       saved=draft;
       try{localStorage.setItem(key,JSON.stringify(saved));}catch{}
     }
@@ -196,5 +301,5 @@ const hudLayout=(()=>{
   $('save-hud').onclick=()=>finish(true);
   dialog.oncancel=e=>{if(draft){e.preventDefault();finish(false);}};
   apply();
-  return {apply,get editing(){return !!draft;},get holdAim(){return saved.holdAim;}};
+  return {apply,get editing(){return !!draft;},get holdAim(){return saved.holdAim??(orientation()==='landscape');}};
 })();
