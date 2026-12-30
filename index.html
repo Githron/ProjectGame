@@ -30,6 +30,7 @@
       <path id="sniper" fill="currentColor" stroke="none" d="M1 10h17V8h4V6h-5V2h17v4h-7v2h12v2h15V9h5v5h-5v-1H32v5h-7v-5h-4l-3 7h-5l2-7-14 6Z"/>
       <path id="shotgun" fill="currentColor" stroke="none" d="M1 14l15-6h15V6h27v3H44v1h9v3H42v2H28v-2h-5l-2 7h-5l1-6-15 7z"/>
       <g id="med"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="currentColor" stroke="none"/></g>
+      <g id="grenade-icon" transform="rotate(27 12 12)"><path d="M10 7V3h5v4M9 3h8l4 6M6 14h12M6 18h12M12 8v14"/><ellipse cx="12" cy="15" rx="7" ry="7.5"/><circle cx="6" cy="5" r="2.4"/></g>
       <path id="pin" d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z"/>
     </defs>
   </svg>
@@ -68,11 +69,22 @@
       <div id="toast" role="status"></div>
       <div id="radio" role="status" hidden><b>Ron</b><span></span></div>
       <div id="stick" role="group" aria-label="Drag to move"><div id="knob"></div></div>
+      <button id="crawl" class="round" aria-label="Crawl, slide left or right to lean" aria-pressed="false">
+        <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M4 7h20m-16-4L4 7l4 4m12-8 4 4-4 4" stroke-width="1.8"/><circle cx="19" cy="14.5" r="2.3" fill="currentColor" stroke="none"/><path d="m2 16 4 4 5-2 5-1 3 4h7M2 21h6l3-3" stroke-width="2.6"/></svg>
+      </button>
+      <button id="crouch" class="round" aria-label="Crouch" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4.5" r="2.6" fill="currentColor" stroke="none"/><path d="m14 8-5 6 7 .5 1 6h3M9 14l-2 6H2m10-10 4 1h6" stroke-width="2.8"/></svg>
+      </button>
       <button id="fire" class="round" aria-label="Fire"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#bullet" transform="rotate(36 12 12)"/></svg></button>
       <button id="aim" class="round" aria-label="Aim" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#scope"/></svg></button>
-      <button id="frag" class="round" aria-label="Throw grenade" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(27 12 12)"><path d="M10 7V3h5v4M9 3h8l4 6M6 14h12M6 18h12M12 8v14"/><ellipse cx="12" cy="15" rx="7" ry="7.5"/><circle cx="6" cy="5" r="2.4"/></g></svg>
+      <button id="frag" class="round" aria-label="Hold to aim grenade, release to throw" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#grenade-icon"/></svg>
         <span id="frags"></span>
+      </button>
+      <div id="fuse" role="timer" aria-label="Grenade fuse" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#grenade-icon"/></svg><span id="seconds"></span></div>
+      <button id="heal" class="round" aria-label="Use medkit at 40 HP or less" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="15" rx="2"/><path d="M8 6V3h8v3m-4 3v9m-4.5-4.5h9" stroke-width="2.4"/></svg>
+        <span id="kits"></span>
       </button>
       <button id="jump" class="round" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4" r="2" fill="currentColor"/><path d="m4 9 4-3 8 4 5-5M12 8l-3 7-5 4m6-6 6 2 2 6" stroke-width="2.6"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 1v22M19 1v22M5 5h14M5 12h14M5 19h14" stroke-width="3"/></svg><span>Jump</span></button>
       <button id="reload" class="round" aria-label="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#reload-icon"/></svg></button>
@@ -107,12 +119,15 @@
     <p>Clear 10 hostiles. Ron heals once. Zero HP ends the mission.</p>
     <dl>
       <dt>Move</dt><dd>Stick or WASD. Drag to look.</dd>
-      <dt>Fire</dt><dd>Hold the bullet or F. Sight or Q to zoom.</dd>
-      <dt>Loot</dt><dd>Walk to gold cases. Gun or X to switch.</dd>
-      <dt>Reload</dt><dd>Tap the arrow or R.</dd>
-      <dt>Grenade</dt><dd>Tap it or press G. Avoid the blast.</dd>
-      <dt>Jump</dt><dd>Jump or Space. At ladders, climb instead.</dd>
-      <dt>Airdrop</dt><dd>Gold diamond: armor, health and sniper.</dd>
+      <dt>Fire</dt><dd>Bullet or F. Aim: sight or Q.</dd>
+      <dt>Crouch</dt><dd>Tap or press C. Repeat to stand.</dd>
+      <dt>Crawl</dt><dd>Tap or Z. Lean: slide sideways or hold J/L.</dd>
+      <dt>Loot</dt><dd>Walk to gold cases. Switch: gun or X.</dd>
+      <dt>Reload</dt><dd>Tap the arrow or press R.</dd>
+      <dt>Grenade</dt><dd>Hold grenade or G to aim. Release to throw.</dd>
+      <dt>Heal</dt><dd>Medkit or H: +50 HP at 40 HP or less.</dd>
+      <dt>Jump</dt><dd>Jump or Space. Climb at ladders.</dd>
+      <dt>Airdrop</dt><dd>Gold diamond: armor, HP and sniper.</dd>
     </dl>
     <div class="help-actions">
       <button id="continue" class="action">Got it</button>
@@ -124,10 +139,11 @@
         <h2 id="edit-title">Edit HUD</h2>
         <span id="edit-note" role="status">Drag to move</span>
       </div>
-      <div class="edit-size">
+      <div class="edit-options">
         <select id="piece" aria-label="HUD item"></select>
-        <input type="range" id="size" min="75" max="175" step="5" aria-label="Selected item size">
-        <output id="scale-value" for="size"></output>
+        <div class="adjust"><label for="size">Size</label><input type="range" id="size" min="75" max="175" step="5"><output id="scale-value" for="size"></output></div>
+        <label class="aim-mode"><input id="hold-aim" type="checkbox">Hold to aim</label>
+        <div class="adjust"><label for="opacity">Opacity</label><input type="range" id="opacity" min="10" max="100" step="5"><output id="opacity-value" for="opacity"></output></div>
       </div>
       <div class="edit-actions">
         <button id="reset-hud">Reset</button>

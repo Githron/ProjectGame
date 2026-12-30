@@ -2,8 +2,14 @@
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 const angleTo=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z);
 const wrapAngle=a=>Math.atan2(sin(a),cos(a));
-const eye=p=>[p.x,p.y+1.58,p.z];
-const chest=p=>[p.x,p.y+1.23,p.z];
+const eyeHeight=p=>p.stance==='crawl'?.42:p.stance==='crouch'?.96:1.58;
+const chestHeight=p=>p.stance==='crawl'?.26:p.stance==='crouch'?.71:1.23;
+function bodyPoint(p,h){
+  if(!p.lean)return [p.x,p.y+h,p.z];
+  return [p.x+p.lean*cos(p.yaw),p.y+h,p.z+p.lean*sin(p.yaw)];
+}
+const eye=p=>bodyPoint(p,eyeHeight(p));
+const chest=p=>bodyPoint(p,chestHeight(p));
 const stats={
   pistol:{name:'Pistol',size:12,damage:48,rate:.27,reload:1.08},
   rifle:{name:'M4',size:30,damage:41,rate:.105,reload:1.52},
@@ -14,7 +20,7 @@ function gun(kind){
   const spec=stats[kind];
   return {kind,...spec,ammo:spec.size,reserve:spec.size*(kind==='sniper'?3:4)};
 }
-const lootName=kind=>kind==='grenade'?'Grenades':stats[kind].name;
+const lootName=kind=>kind==='medkit'?'Medkit':kind==='grenade'?'Grenades':stats[kind].name;
 const landingSites=[{x:1.6,z:7},{x:-18,z:1},{x:25,z:-10}];
 // English radio.mp3 sprite: speaker, subtitle, start and length in seconds.
 const lines={
@@ -37,7 +43,7 @@ const lines={
   plaza:['Ron','Happy birthday, Wella. Make a wish!',23.892,1.97],
   victory:['Ron','Wella, you don’t have to fight every battle alone. In this game and in real life, I’ll always be by your side. Happy birthday, Wella. I love you.',26.036,7.06]
 };
-const input={x:0,z:0,shoot:false,aim:false};
+const input={x:0,z:0,shoot:false,aim:false,lean:0,preview:false};
 let player,romelo,enemies,actors,shots,fragments,mission;
 function actor(role,x,z,hp) {
   return {role,x,z,y:0,yaw:0,hp,maxHP:hp,stride:0,phase:0,cool:0,flash:0,hurt:0,death:0,route:[],plan:0};
@@ -88,7 +94,8 @@ function stepPets(dt){
 function begin() {
   const pistol=gun('pistol');
   player=Object.assign(actor('Wella',0,34,100),{
-    pitch:-.018,vel:0,gun:pistol,guns:[pistol],grenades:0,reload:0,kick:0,ads:0,shield:0,armor:0,switching:0
+    pitch:-.018,vel:0,gun:pistol,guns:[pistol],grenades:0,kits:0,stance:'stand',lean:0,
+    reload:0,kick:0,ads:0,shield:0,armor:0,switching:0
   });
   romelo=null;
   const west=towers[1];
@@ -140,7 +147,7 @@ function scatterLoot(){
     {kind:rifleFirst?'shotgun':'rifle',x:-sign*(2+Math.random()),z:12+Math.random()*3}
   ];
   // One reachable case per district, with room to walk around it.
-  const kinds=['rifle','shotgun','grenade','grenade','sniper'];
+  const kinds=['rifle','shotgun','grenade','medkit','sniper','grenade'];
   const offset=Math.floor(Math.random()*kinds.length);
   for(let x=-45;x<45;x+=18)for(let z=-45;z<45;z+=18){
     if(x===-9&&z>=9)continue;
@@ -163,6 +170,12 @@ function equip(weapon){
   sound('load');
 }
 function collect(kind){
+  if(kind==='medkit'){
+    player.kits++;
+    sound('click');
+    tell('Medkit  +1  /  Use at 40 HP or less');
+    return;
+  }
   if(kind==='grenade'){
     player.grenades+=2;
     sound('click');
@@ -180,6 +193,16 @@ function collect(kind){
   player.guns.push(found);
   equip(found);
   tell(`${found.name} equipped`);
+}
+function canHeal(){
+  return player.kits>0&&player.hp>0&&player.hp<=40&&!player.climbing&&!mission.finish;
+}
+function heal(){
+  if(!canHeal())return;
+  player.kits--;
+  player.hp+=50;
+  tell('Medkit  /  +50 HP');
+  sound('heal');
 }
 function move(p,dx,dz) {
   const a=p.x,b=p.z;
@@ -363,14 +386,29 @@ function ladderAt(p){
   if(p.deck)return distance(p,p.deck.ladder)<2.35?p.deck:null;
   return towers.find(t=>distance(p,t.ladder)<1.85);
 }
+function stance(name){
+  const p=player;
+  if(p.climbing||p.vel||!p.hp||mission.finish)return;
+  p.stance=p.stance===name?'stand':name;
+  p.lean=0;
+}
+function lean(p){
+  p.lean=0;
+  if(!input.lean||p.climbing||p.vel)return;
+  // Keep both the view and the exposed target on this side of solid cover.
+  const side=Math.sign(input.lean),dir=[side*cos(p.yaw),0,side*sin(p.yaw)];
+  const reach=abs(input.lean)*.68+.12;
+  p.lean=side*Math.max(0,Math.min(trace(eye(p),dir,reach),trace(chest(p),dir,reach))-.12);
+}
 function jump() {
   const p=player,t=ladderAt(p);
+  p.stance='stand';p.lean=0;
   if(t){
     p.direction=p.climbing?-p.direction:p.deck?-1:1;
     p.stickDirection=abs(input.z)>.35?Math.sign(input.z):0;
     p.climbing=t;
     p.deck=null;
-    input.aim=false;
+    input.aim=input.preview=false;
     sound('step');
   }else if(!p.vel){p.vel=5.6;sound('step');}
 }
@@ -397,11 +435,12 @@ function tracer(a,b,team) {
 function look(x,y) {
   const f=1-player.ads*(player.gun.kind==='sniper'?.78:.53);
   player.yaw+=x*f;
+  if(x&&player.lean)lean(player);
   player.pitch=clamp(player.pitch-y*f,-1.13,1.07);
 }
 function playerFire() {
   const p=player,g=p.gun;
-  if(p.climbing||mission.finish||!p.hp)return;
+  if(input.preview||p.climbing||mission.finish||!p.hp)return;
   if(!g.ammo){reload();return;}
   g.ammo--;
   p.cool=g.rate;p.flash=.068;p.kick=Math.min(1,p.kick+(g.kind==='shotgun'?1:.62));
@@ -436,30 +475,42 @@ function bullet(yaw,pitch) {
   tracer(add(a,[.22*cos(p.yaw),-.19,.22*sin(p.yaw)]),end,'player');
   if(hit)damage(hit,part>1.58?g.damage*1.65:g.damage,true);
 }
-function throwGrenade(){
+function canThrow(){
+  return player.grenades>0&&!mission.grenade&&!player.climbing&&player.hp>0&&!mission.finish;
+}
+function grenadeLaunch(){
   const p=player;
-  if(!p.grenades||mission.grenade||p.climbing||!p.hp||mission.finish)return;
-  p.grenades--;
   const angle=clamp(p.pitch+.29,-1,1.25),speed=19*cos(angle);
-  mission.grenade={pos:eye(p),v:[speed*sin(p.yaw),19*sin(angle),-speed*cos(p.yaw)],fuse:1.65};
+  const pos=eye(p),hand=[.8*cos(p.yaw),-.6,.8*sin(p.yaw)];
+  return {pos:add(pos,mul(hand,Math.max(0,trace(pos,hand,.39)-.09))),
+    v:[speed*sin(p.yaw),19*sin(angle),-speed*cos(p.yaw)],fuse:1.65};
+}
+function throwGrenade(){
+  if(!canThrow())return;
+  const p=player;
+  p.grenades--;
+  mission.grenade=grenadeLaunch();
   input.aim=false;
   p.switching=.37;p.reload=0;
   sound('load');
+}
+// The preview advances a disposable copy with the same gravity and collisions.
+function flyGrenade(g,dt){
+  if(!g.v)return;
+  g.v[1]-=16*dt;
+  const step=hypot(...g.v)*dt,dir=unit(g.v),hit=trace(g.pos,dir,step+.09);
+  g.pos=add(g.pos,mul(dir,Math.max(0,hit-.09)));
+  if(hit<step+.09){
+    // Drop down a wall rather than hanging in midair.
+    g.v=g.v[0]||g.v[2]?[0,0,0]:null;
+  }
 }
 function stepGrenade(dt){
   const g=mission.grenade;
   g.fuse-=dt;
   if(g.fuse<=-.4){mission.grenade=null;return;}
   if(g.exploded)return;
-  if(g.v){
-    g.v[1]-=16*dt;
-    const step=hypot(...g.v)*dt,dir=unit(g.v),hit=trace(g.pos,dir,step+.09);
-    g.pos=add(g.pos,mul(dir,Math.max(0,hit-.09)));
-    if(hit<step+.09){
-      // Drop down a wall rather than hanging in midair.
-      g.v=g.v[0]||g.v[2]?[0,0,0]:null;
-    }
-  }
+  flyGrenade(g,dt);
   if(g.fuse>0)return;
   g.exploded=true;
   [g.x,g.y,g.z]=g.pos;
@@ -477,19 +528,20 @@ function stepPlayer(dt) {
   if(p.climbing)climb(p,dt);
   else{
     const len=Math.max(1,hypot(input.x,input.z));
-    const speed=dt*(p.ads>0.5?3.35:5.65)/len;
+    const speed=dt*(p.ads>0.5?3.35:5.65)*(p.stance==='crawl'?.29:p.stance==='crouch'?.62:1)/len;
     mission.step+=move(p,(input.x*cos(p.yaw)+input.z*sin(p.yaw))*speed,(input.x*sin(p.yaw)-input.z*cos(p.yaw))*speed);
     const floor=p.deck?.height||0;
     p.vel-=16*dt;p.y=Math.max(floor,p.y+p.vel*dt);
     if(p.y===floor)p.vel=0;
   }
+  lean(p);
   if(mission.step>2.05&&!p.vel) {sound('step');mission.step=0;}
   p.cool=Math.max(0,p.cool-dt);
   p.flash=Math.max(0,p.flash-dt);
   p.kick=Math.max(0,p.kick-dt*4.3);
   p.shield=Math.max(0,p.shield-dt);
   p.switching=Math.max(0,p.switching-dt);
-  const zoom=input.aim&&!p.reload&&!p.climbing?1:0;
+  const zoom=input.aim&&!input.preview&&!p.reload&&!p.climbing?1:0;
   p.ads=abs(p.ads-zoom)<.001?zoom:mix(p.ads,zoom,Math.min(1,dt*12));
   if(p.reload){
     p.reload=Math.max(0,p.reload-dt);
@@ -503,16 +555,20 @@ function stepPlayer(dt) {
     const i=mission.loot.findIndex(l=>distance(p,l)<1.7&&sees(p,{...l,y:-.86}));
     if(i>=0)collect(mission.loot.splice(i,1)[0].kind);
   }
-  if(!p.climbing&&(input.shoot||input.aim)){
+  if(!p.climbing&&!input.preview&&(input.shoot||input.aim)){
+    const [x,y,z]=eye(p);
     let best=.122,target;
     for(const e of enemies){
       if(!e.hp)continue;
-      const yaw=wrapAngle(angleTo(p,e)-p.yaw);
-      const pitch=Math.atan2(e.y-.31-p.y,distance(p,e))-p.pitch;
+      const yaw=wrapAngle(Math.atan2(e.x-x,z-e.z)-p.yaw);
+      const pitch=Math.atan2(e.y+1.27-y,hypot(e.x-x,e.z-z))-p.pitch;
       const d=hypot(yaw,pitch);
       if(d<best&&sees(p,e)){best=d;target={yaw,pitch};}
     }
-    if(target){p.yaw+=target.yaw*dt*4;p.pitch+=target.pitch*dt*4;}
+    if(target){
+      p.yaw+=target.yaw*dt*4;p.pitch+=target.pitch*dt*4;
+      if(p.lean)lean(p);
+    }
   }
   if(input.shoot&&!p.cool&&!p.reload&&!p.switching)playerFire();
 }

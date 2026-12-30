@@ -1,26 +1,31 @@
 'use strict';
 const hudLayout=(()=>{
-  const names={fire:'Fire',stick:'Joystick',aim:'Aim',jump:'Jump',reload:'Reload',frag:'Grenade',
+  const names={fire:'Fire',stick:'Joystick',aim:'Aim',jump:'Jump',crouch:'Crouch',crawl:'Crawl / lean',reload:'Reload',frag:'Grenade',heal:'Heal',
     swap:'Weapon',pause:'Pause',vitals:'Health',remaining:'Hostiles',radar:'Radar',toast:'Alerts',radio:'Radio'};
   const ids=Object.keys(names),key='protect-wella.hud.v1';
   const field=$('hud'),preview=field.cloneNode(true),dialog=$('help'),panel=$('editor');
-  const piece=$('piece'),size=$('size'),note=$('edit-note');
+  const piece=$('piece'),size=$('size'),opacity=$('opacity'),hold=$('hold-aim'),note=$('edit-note');
+  const maxSize=id=>id==='fire'||id==='aim'?250:175;
   const orientation=()=>innerWidth>innerHeight?'landscape':'portrait';
   const buttons=[...preview.querySelectorAll('button,#stick')];
   const unchecked=new Set();
-  let saved={portrait:{},landscape:{}},draft,drag,direct;
+  let saved={portrait:{opacity:{}},landscape:{opacity:{}},holdAim:false},draft,drag,direct;
   try{
     const data=JSON.parse(localStorage.getItem(key));
-    for(const mode of Object.keys(saved))for(const id of ids){
+    saved.holdAim=data?.holdAim===true;
+    for(const mode of ['portrait','landscape'])for(const id of ids){
       const p=data?.[mode]?.[id];
       if(Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&
-        p[0]>=0&&p[0]<=1&&p[1]>=0&&p[1]<=1&&p[2]>=75&&p[2]<=175)saved[mode][id]=p;
+        p[0]>=0&&p[0]<=1&&p[1]>=0&&p[1]<=1&&p[2]>=75&&p[2]<=maxSize(id))saved[mode][id]=p;
+      const alpha=data?.[mode]?.opacity?.[id];
+      if(Number.isFinite(alpha)&&alpha>=10&&alpha<=100)saved[mode].opacity[id]=alpha;
     }
   }catch{} // File viewers may disable persistent storage.
 
   const current=()=> (draft||saved)[orientation()];
   function place(id){
-    const el=$(id),p=current()[id==='hint'?'toast':id];
+    const el=$(id),item=id==='hint'?'toast':id,p=current()[item];
+    el.style.setProperty('--alpha',(current().opacity[item]??100)/100);
     el.classList.toggle('placed',!!p);
     if(!p)return;
     el.style.setProperty('--cx',p[0]*100+'vw');
@@ -37,12 +42,18 @@ const hudLayout=(()=>{
       dock();
     }
   }
+  function percent(slider,output){
+    $(output).value=slider.value+'%';
+    slider.setAttribute('aria-valuetext',slider.value+'%');
+  }
   function select(id){
     piece.value=id;
     for(const item of ids)$(item).setAttribute('aria-pressed',String(item===id));
+    size.max=maxSize(id);
     size.value=current()[id]?.[2]??100;
-    $('scale-value').value=size.value+'%';
-    size.setAttribute('aria-valuetext',size.value+'%');
+    opacity.value=current().opacity[id]??100;
+    percent(size,'scale-value');
+    percent(opacity,'opacity-value');
     note.textContent='Drag or tap to move';
   }
   function overlap(){
@@ -71,8 +82,7 @@ const hudLayout=(()=>{
   function adjust(dx,dy){
     const b=$(piece.value).getBoundingClientRect();
     moveTo(b.x+b.width/2+dx,b.y+b.height/2+dy);
-    $('scale-value').value=size.value+'%';
-    size.setAttribute('aria-valuetext',size.value+'%');
+    percent(size,'scale-value');
   }
   // A drag is not a scroll fling: Chromium otherwise eats the next quick tap.
   preview.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -119,21 +129,28 @@ const hudLayout=(()=>{
   piece.onchange=()=>{select(piece.value);dock();};
   size.oninput=()=>adjust(0,0);
   size.onchange=dock;
-  $('reset-hud').onclick=()=>{draft[orientation()]={};apply();};
+  opacity.oninput=()=>{
+    current().opacity[piece.value]=Number(opacity.value);
+    place(piece.value);
+    percent(opacity,'opacity-value');
+  };
+  $('reset-hud').onclick=()=>{draft[orientation()]={opacity:{}};apply();};
 
   function edit(fromMenu){
     direct=fromMenu;
     if(direct)openHelp();
     unchecked.clear();
     draft=structuredClone(saved);
+    hold.checked=saved.holdAim;
     // Use a live-size preview without any of the combat input listeners.
     field.remove();
     dialog.prepend(preview);
     dialog.setAttribute('aria-labelledby','edit-title');
     document.body.classList.add('editing');
-    panel.hidden=preview.hidden=$('frag').hidden=$('radio').hidden=false;
+    panel.hidden=preview.hidden=$('frag').hidden=$('heal').hidden=$('radio').hidden=false;
     $('hint').hidden=true;
     $('frags').textContent='2';
+    $('kits').textContent='1';
     $('toast').textContent='Shotgun equipped';
     $('radio').lastChild.textContent='I’ve got you, love.';
     for(const id of ids){
@@ -158,6 +175,7 @@ const hudLayout=(()=>{
         note.textContent=`Rotate to check ${[...unchecked][0]}`;
         return;
       }
+      draft.holdAim=hold.checked;
       saved=draft;
       try{localStorage.setItem(key,JSON.stringify(saved));}catch{}
     }
@@ -178,5 +196,5 @@ const hudLayout=(()=>{
   $('save-hud').onclick=()=>finish(true);
   dialog.oncancel=e=>{if(draft){e.preventDefault();finish(false);}};
   apply();
-  return {apply,get editing(){return !!draft;}};
+  return {apply,get editing(){return !!draft;},get holdAim(){return saved.holdAim;}};
 })();

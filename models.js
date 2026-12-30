@@ -90,7 +90,14 @@ function lootCase(l){
     box(t,0,.22,s*.369,.36,.1,.025,black);
     box(t,0,.21,s*.387,.26,.048,.02,tape);
   }
-  if(l.kind==='grenade'){
+  if(l.kind==='medkit'){
+    box(t,0,.62,0,.7,.45,.38,0x176451);
+    box(t,0,.875,0,.25,.08,.12,iron);
+    for(const s of [-1,1]){
+      box(t,0,.62,s*.195,.31,.1,.02,0x1faffef);
+      box(t,0,.62,s*.195,.1,.31,.02,0x1faffef);
+    }
+  }else if(l.kind==='grenade'){
     for(const s of [-1,1])grenadeModel(frame(t,s*.18,.54,0));
   }else weapon(frame(t,.19,l.kind==='rifle'?.64:.56,0,-TAU/4),l.kind);
 }

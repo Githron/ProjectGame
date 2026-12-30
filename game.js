@@ -84,23 +84,47 @@ const keys=new Set();
 let stickId=null,turnId=null,fireId=null;
 let stickX,stickY,joystickX=0,joystickZ=0;
 const dragAt=new Map();
-let stickRadius;
+let stickRadius,held={};
 function clearInput(){
   keys.clear();dragAt.clear();
+  held={};
   stickId=turnId=fireId=null;
   joystickX=joystickZ=0;
   $('knob').style.transform='';
   $('fire').classList.remove('held');
-  input.shoot=false;input.aim=false;
+  input.shoot=input.aim=input.preview=false;
+  input.x=input.z=input.lean=0;
+  if(player)player.lean=0;
   $('aim').setAttribute('aria-pressed','false');
 }
 function playable(){
   return screenName==='play'&&!paused&&!mission.finish;
 }
-function aim(){
-  if(!playable())return;
-  input.aim=!input.aim;
-  $('aim').setAttribute('aria-pressed',String(input.aim));
+function pressAction(name,id,x){
+  if(held[name]||!playable())return;
+  if(name==='aim'){
+    if(!hudLayout.holdAim){input.aim=!input.aim;return;}
+    input.aim=true;
+  }else if(name==='frag'){
+    if(!canThrow())return;
+    input.preview=true;
+  }
+  held[name]={id,x};
+}
+function releaseAction(id,commit){
+  if(held.aim?.id===id){
+    input.aim=false;
+    delete held.aim;
+  }
+  if(held.frag?.id===id){
+    if(commit&&input.preview&&playable())throwGrenade();
+    input.preview=false;
+    delete held.frag;
+  }
+  if(held.crawl?.id===id){
+    if(commit&&!held.crawl.dragged&&playable())stance('crawl');
+    delete held.crawl;
+  }
 }
 function handleMove(e) {
   if(!playable())return;
@@ -110,7 +134,11 @@ function handleMove(e) {
     const length=Math.max(stickRadius,hypot(x-stickX,y-stickY));
     joystickX=(x-stickX)/length;joystickZ=(stickY-y)/length;
     $('knob').style.transform=`translate(${joystickX*radius}px,${-joystickZ*radius}px)`;
-  } else if(dragAt.has(id)){
+  }else if(held.crawl?.id===id){
+    const h=held.crawl,dx=x-h.x;
+    if(abs(dx)>9)h.dragged=true;
+    h.lean=abs(dx)>9?clamp(dx/32,-1,1):0;
+  }else if(dragAt.has(id)){
     const old=dragAt.get(id);
     const factor=2.65/Math.max(350,Math.min(cssWidth,cssHeight)*1.24);
     look((x-old.x)*factor,(y-old.y)*factor);
@@ -127,6 +155,10 @@ function handleDown(e) {
     stickRadius=b.width*.41;
     stickX=el.id==='stick'?b.x+b.width/2:e.clientX;
     stickY=el.id==='stick'?b.y+b.height/2:e.clientY;
+  }else if(['aim','frag','crawl'].includes(el.id)){
+    pressAction(el.id,id,e.clientX);
+    if(held[el.id]?.id!==id)return;
+    if(el.id!=='crawl')dragAt.set(id,{x:e.clientX,y:e.clientY});
   }else {
     if(el.id==='fire'){
       if(fireId!==null)return;
@@ -145,6 +177,7 @@ function handleDown(e) {
 function release(e){
   const id=e.pointerId;
   dragAt.delete(id);
+  releaseAction(id,e.type==='pointerup');
   if(stickId===id) {
     stickId=null;
     joystickX=joystickZ=0;
@@ -156,7 +189,7 @@ function release(e){
     $('fire').classList.remove('held');
   }
 }
-for(const id of ['look','stick','fire']){
+for(const id of ['look','stick','fire','aim','frag','crawl']){
   const el=$(id);
   el.onpointerdown=handleDown;
   el.onpointermove=handleMove;
@@ -166,30 +199,47 @@ $('fire').onclick=e=>{
   if(!e.detail&&playable()&&!player.cool&&!player.reload&&!player.switching)playerFire();
 };
 // A second thumb gets pointer events but no click while the stick is held.
-for(const [id,action] of Object.entries({aim,reload,jump,swap,frag:throwGrenade})){
+for(const [id,action] of Object.entries({reload,jump,swap,heal,crouch:()=>stance('crouch')})){
   $(id).onpointerdown=e=>{if(e.button===0&&playable())action();};
   $(id).onclick=e=>{if(!e.detail&&playable())action();};
+}
+for(const id of ['aim','frag','crawl']){
+  $(id).onclick=e=>{
+    if(e.detail||!playable())return;
+    if(id==='aim')input.aim=!input.aim;
+    if(id==='frag')throwGrenade();
+    if(id==='crawl')stance('crawl');
+  };
 }
 $('hud').oncontextmenu=e=>e.preventDefault();
 window.addEventListener('keydown',e=>{
   if(e.code==='Escape'&&screenName==='play'&&!paused){e.preventDefault();openHelp();return;}
   if(!playable()||e.altKey||e.metaKey||e.ctrlKey)return;
+  if((e.code==='Space'||e.code==='Enter')&&['aim','frag','crawl'].includes(e.target.id)){
+    e.preventDefault();
+    if(!e.repeat)pressAction(e.target.id,e.code);
+    return;
+  }
   if(e.code==='Space'&&e.target.tagName==='BUTTON')return;
   if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   keys.add(e.code);
   if(e.repeat)return;
-  if(e.code==='KeyQ')aim();
+  if(e.code==='KeyQ')pressAction('aim',e.code);
   if(e.code==='KeyX')swap();
   if(e.code==='KeyR')reload();
-  if(e.code==='KeyG')throwGrenade();
+  if(e.code==='KeyG')pressAction('frag',e.code);
+  if(e.code==='KeyC')stance('crouch');
+  if(e.code==='KeyZ')stance('crawl');
+  if(e.code==='KeyH')heal();
   if(e.code==='Space')jump();
 });
-window.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('keyup',e=>{keys.delete(e.code);releaseAction(e.code,true);});
 function controls(dt){
   const key=k=>keys.has(k)?1:0;
   input.x=joystickX+key('KeyD')-key('KeyA');
   input.z=joystickZ+key('KeyW')-key('KeyS');
   input.shoot=fireId!==null||keys.has('KeyF');
+  input.lean=held.crawl?.lean||key('KeyL')-key('KeyJ');
   look((key('ArrowRight')-key('ArrowLeft'))*dt*2.1,(key('ArrowDown')-key('ArrowUp'))*dt*1.35);
 }
 function scene(name) {
@@ -288,10 +338,11 @@ function weaponView() {
   const p=player,ads=p.ads,bob=p.stride*sin(p.phase)*.013;
   const dip=sin(Math.PI*p.reload/p.gun.reload)+sin(Math.PI*p.switching/.37);
   const narrow=clamp(cssWidth/cssHeight,.5,1);
-  const t=frame(world,mix(.218*narrow,0,ads)+bob,-.202-.26*dip+.07*ads+abs(bob)+.009*p.kick,-.438+.043*p.kick,
+  const t=input.preview?frame(world,.36*narrow,-.34,-.77,-.28,0,-.27):
+    frame(world,mix(.218*narrow,0,ads)+bob,-.202-.26*dip+.07*ads+abs(bob)+.009*p.kick,-.438+.043*p.kick,
     -.175*narrow*(1-ads)+dip*.28,.058*(1-ads)+.066*p.kick-dip*.61,-.035-dip*.54);
-  const tip=weapon(t,p.gun.kind,true);
-  const pistol=p.gun.kind==='pistol';
+  const tip=input.preview?grenadeModel(t):weapon(t,p.gun.kind,true);
+  const pistol=input.preview||p.gun.kind==='pistol';
   const glove=frame(t,-.013,-.053,pistol?.019:-.258);
   const end=point(glove,0,0,0);
   const elbow=point(glove,-.217,-.24,.341);
@@ -304,14 +355,15 @@ function weaponView() {
     stone(t,.034,-.104,.086,.093,.1,.107,carbon);
     tube(point(t,.038,-.119,.086),point(t,.14,-.25,.31),.066,.108,0x253e39,8);
   }
-  if(p.flash)burst(world,tip,1);
+  if(p.flash&&!input.preview)burst(world,tip,1);
   return mesh();
 }
 function renderPlay(){
   const p=player,m=mission;
   const fall=p.hp?0:reduced?1:1-clamp(m.finish/.72,0,1);
-  const cam=frame(world,p.x,p.y+1.58+sin(p.phase*2)*.023*p.stride-fall*1.14,p.z,p.yaw,
-    mix(p.pitch+p.kick*.006,.1,fall),fall*.14);
+  const [x,y,z]=eye(p);
+  const cam=frame(world,x,mix(y,p.y+.44,fall)+sin(p.phase*2)*.023*p.stride,z,p.yaw,
+    mix(p.pitch+p.kick*.006,.1,fall),fall*.14-(reduced?0:p.lean*.13));
   for(const l of m.loot){
     if(distance(p,l)<26)lootCase(l);
   }
@@ -383,6 +435,24 @@ function tag(text,x,y,color,size=15) {
   hud.fillStyle=color;hud.fillText(text,x,y);
 }
 function scoped(){return player.gun.kind==='sniper'&&player.ads>.7;}
+function drawThrow(){
+  const g=grenadeLaunch();
+  let end;
+  hud.beginPath();
+  for(let t=0;t<g.fuse&&g.v;t+=1/45){
+    flyGrenade(g,Math.min(1/45,g.fuse-t));
+    end=project(g.pos);
+    if(end)hud.lineTo(end[0],end[1]);
+  }
+  hud.lineWidth=5;hud.strokeStyle='#081824b0';hud.stroke();
+  hud.setLineDash([7,4]);
+  hud.lineWidth=3;hud.strokeStyle='#ffce51';hud.stroke();
+  hud.setLineDash([]);
+  if(end){
+    circle(end[0],end[1],10,'#08182480','#ffce51');
+    circle(end[0],end[1],4,'#ffce51','#081824');
+  }
+}
 function radar(){
   const hud=$('radar').getContext('2d'),p=player||{x:0,z:34,yaw:0};
   const r=clamp(Math.min(innerHeight,innerWidth)*.102,32,61),scale=150/(r+1);
@@ -395,8 +465,16 @@ function radar(){
   for(const b of blocks)if(!b.y)hud.fillRect((b.x0-p.x)*k,(b.z0-p.z)*k,Math.max(1,b.w*k),Math.max(1,b.l*k));
   hud.strokeStyle='#ffd361';hud.lineWidth=1.3;
   for(const t of towers)hud.strokeRect((t.x-3-p.x)*k,(t.z-3-p.z)*k,6*k,6*k);
-  hud.fillStyle='#ffcb45';
-  for(const l of mission?.loot||[])hud.fillRect((l.x-p.x)*k-1.8,(l.z-p.z)*k-1.8,3.6,3.6);
+  for(const l of mission?.loot||[]){
+    const x=(l.x-p.x)*k,y=(l.z-p.z)*k;
+    if(l.kind==='medkit'){
+      hud.fillStyle='#6bffc1';
+      hud.fillRect(x-3,y-1,6,2);hud.fillRect(x-1,y-3,2,6);
+    }else{
+      hud.fillStyle='#ffcb45';
+      hud.fillRect(x-1.8,y-1.8,3.6,3.6);
+    }
+  }
   for(const a of actors||[]){
     if(!a.hp)continue;
     const f=Math.min(k,(r-4)/distance(a,p));
@@ -417,7 +495,7 @@ function drawHud() {
   const p=player,m=mission;
   const x=cssWidth/2,y=cssHeight/2;
   const font=clamp(cssHeight*.025,13,21);
-  const gap=(p.gun.kind==='shotgun'?16:8)-4*p.ads+p.kick*9;
+  const gap=8-4*p.ads+p.kick*9;
   hud.save();
   if(m.hurt>0||p.hp<=12) {
     hud.globalAlpha=Math.max(m.hurt*1.7,p.hp<=12?.62:0);
@@ -444,7 +522,7 @@ function drawHud() {
     const [u,v,depth]=loc;
     if(allyTop&&depth>allyTop[2]&&abs(u-allyTop[0])<.5*y*viewY/allyTop[2]+font*2.5)continue;
     if(abs(u-x)<54&&abs(v-y)<34||!sees(p,{...l,y:-.86}))continue;
-    tag(lootName(l.kind).toUpperCase(),clamp(u,font*2.45,cssWidth-font*2.45),v,'#ffcf4d',font);
+    tag(lootName(l.kind).toUpperCase(),clamp(u,font*2.45,cssWidth-font*2.45),v,l.kind==='medkit'?'#6bffc1':'#ffcf4d',font);
   }
   if(m.drop){
     const d=m.drop,screen=project([d.x,Math.min(6,d.y+2.1),d.z]);
@@ -496,10 +574,20 @@ function drawHud() {
     hud.beginPath();hud.moveTo(u-6,v-4);hud.lineTo(u+6,v-4);hud.lineTo(u,v+3);hud.closePath();
     hud.fillStyle=c;hud.fill();hud.stroke();
   }
+  if(input.preview&&canThrow())drawThrow();
   hud.translate(x,y);
+  const shotgun=p.gun.kind==='shotgun'&&!input.preview;
+  if(shotgun){
+    const r=clamp(Math.min(x,y)*.11,19,38)*(1-.34*p.ads)+p.kick*9;
+    circle(0,0,r-1.4,null,'#061322bb');
+    circle(0,0,r+1.4,null,'#061322bb');
+    circle(0,0,r,null,'white');
+  }
   for(let i=0;i<4;i++){
     hud.rotate(TAU/4);
-    line(0,gap,0,gap+8,'#061322a6',4);line(0,gap,0,gap+8,'white');
+    if(!shotgun&&!input.preview){
+      line(0,gap,0,gap+8,'#061322a6',4);line(0,gap,0,gap+8,'white');
+    }
     if(m.hit)line(6,6,13,13,'#ffb421',3);
   }
   circle(0,0,2.4,p.ads>.4?'#ff3d1b':'white','#192330a8');
@@ -528,11 +616,28 @@ function drawHud() {
   text($('ammo'),p.gun.ammo);
   text($('spare'),'/ '+p.gun.reserve);
   text($('gun-name'),p.gun.name);
+  for(const stance of ['crouch','crawl']){
+    $(stance).setAttribute('aria-pressed',String(p.stance===stance));
+    $(stance).disabled=!!p.climbing;
+  }
+  $('crawl').classList.toggle('held',!!p.lean);
+  $('heal').hidden=!p.kits;
+  $('heal').disabled=!canHeal();
+  if($('kits').textContent!==String(p.kits)){
+    text($('kits'),p.kits);
+    $('heal').setAttribute('aria-label',`Use medkit at 40 HP or less, ${p.kits} left`);
+  }
   $('frag').hidden=!p.grenades;
-  $('frag').disabled=!!m.grenade||!!p.climbing;
+  $('frag').disabled=!canThrow();
+  const fuse=m.grenade?.fuse;
+  $('fuse').hidden=!(fuse>0&&p.hp&&!m.finish);
+  if(!$('fuse').hidden){
+    text($('seconds'),(Math.ceil(fuse*10)/10).toFixed(1)+' s');
+    $('fuse').classList.toggle('urgent',fuse<=.6);
+  }
   if($('frags').textContent!==String(p.grenades)){
     text($('frags'),p.grenades);
-    $('frag').setAttribute('aria-label',`Throw grenade, ${p.grenades} left`);
+    $('frag').setAttribute('aria-label',`Hold to aim grenade, release to throw, ${p.grenades} left`);
   }
   const gunIcon=$('swap').querySelector('use');
   const icon='#'+p.gun.kind;
