@@ -208,6 +208,7 @@ function scene(name) {
 }
 function deploy() {
   wakeAudio();
+  enterFull();
   begin();scene('play');
   sound('load');
 }
@@ -221,14 +222,18 @@ $('audio').onclick=$('mute').onclick=()=>{
   if(enabled){wakeAudio();sound('click');}
   else {speak(null);audio?.suspend();}
 };
+async function enterFull() {
+  if(!document.fullscreenEnabled||document.fullscreenElement)return;
+  try {
+    await document.documentElement.requestFullscreen();
+    await screen.orientation?.lock?.('landscape').catch(()=>{});
+  }catch {}
+}
 $('full').hidden=!document.fullscreenEnabled;
 $('full').onclick=async()=>{
   try {
     if(document.fullscreenElement)await document.exitFullscreen();
-    else{
-      await document.documentElement.requestFullscreen();
-      await screen.orientation?.lock?.('landscape').catch(()=>{});
-    }
+    else await enterFull();
   }catch { $('full').hidden=true; }
 };
 document.onfullscreenchange=()=>{
