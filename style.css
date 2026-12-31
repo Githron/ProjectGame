@@ -108,6 +108,9 @@ body[data-screen=play] #tools{display:none}
 #heal{bottom:var(--bottom);right:calc(var(--edge) + var(--u)*3);border-color:var(--mint);background:var(--panel);color:var(--mint)}
 #heal:enabled:active,#kits{background:var(--mint);color:var(--night)}
 #heal:disabled{cursor:default}
+#heal:has(#heal-time:not([hidden])){opacity:var(--alpha,1)}
+#heal-time:not([hidden])+#kits{display:none}
+#heal-time{position:absolute;inset:-2px;display:grid;place-items:center;border-radius:50%;border:3px solid transparent;background:linear-gradient(var(--night),var(--night)) padding-box,conic-gradient(var(--mint) var(--progress),#345452 0) border-box;font:700 1.15em/1 Condensed,sans-serif;font-variant-numeric:tabular-nums}
 #fuse{left:calc(50% + clamp(44px,8vmin,78px));top:50%;translate:0 -50%;display:flex;align-items:center;gap:5px;color:var(--gold);background:var(--panel);padding:4px 9px;font:700 18px/1 Condensed,sans-serif;font-variant-numeric:tabular-nums}
 #fuse svg{width:18px;height:18px}
 #fuse.urgent{color:#fff;background:#a62318}
@@ -248,6 +251,10 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
   #ally{font-size:12px}
   dialog h2{font-size:1.55em}
   #edit-hud{padding:0 8px;font-size:14px}
+}
+@media(max-width:380px){
+  #remaining{letter-spacing:.03em}
+  #remaining svg{display:none}
 }
 /* Translation percentages refer to the control itself, including changing readouts. */
 #hud>.placed{

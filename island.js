@@ -1,5 +1,5 @@
 'use strict';
-const blocks=[],towers=[],buildings=[],doors=[],lamps=[],upperFloors=[],grass=[],shopSigns=[];
+const blocks=[],towers=[],buildings=[],doors=[],windows=[],lamps=[],upperFloors=[],grass=[],shopSigns=[];
 // © OpenStreetMap contributors (ODbL https://www.openstreetmap.org/copyright).
 // Plaza 1:1 east/south of 10.6693668, 122.9464208 rotated -22.5°; outer hubs compressed 1:3.
 const field={left:-112,right:108,top:-82,bottom:80};
@@ -73,10 +73,11 @@ function wall(x,z,w,l,h,color,y=0,yaw=0) {
     const ex=abs(ux)*hw+abs(uz)*hl,ez=abs(uz)*hw+abs(ux)*hl;
     blocks.push({x,z,w,l,h:h+y,y,x0:x-ex,x1:x+ex,z0:z-ez,z1:z+ez,yaw,ux,uz,hw,hl});
     if(color)box(frame(world,x,0,z,yaw),0,y+h/2,0,w,h,l,color);
-    return;
+    return blocks.at(-1);
   }
   blocks.push({x,z,w,l,h:h+y,y,x0:x-w/2,x1:x+w/2,z0:z-l/2,z1:z+l/2});
   if(color)box(world,x,y+h/2,z,w,h,l,color);
+  return blocks.at(-1);
 }
 function jeepney(x,z,color,turn=0,moving=false) {
   const t=frame(world,x,0,z,moving?turn:turn*Math.PI/2);
@@ -449,20 +450,23 @@ function wallSpan(x0,z0,x1,z1,y,h,thick,color,openings=[],trim=null){
   const emit=(a,b,by,bh)=>{
     if(b-a<.02||bh<.02)return;
     const mid=(a+b)/2,len=b-a;
-    wall(alongX?mid:fixed,alongX?fixed:mid,alongX?len:thick,alongX?thick:len,bh,color,by);
+    return wall(alongX?mid:fixed,alongX?fixed:mid,alongX?len:thick,alongX?thick:len,bh,color,by);
   };
   let cur=start;
   const sorted=[...openings].sort((p,q)=>p.a-q.a);
   for(const o of sorted){
     if(o.a>cur)emit(cur,o.a,y,h);
-    if(o.bot>0)emit(o.a,o.b,y,o.bot);
+    if(o.bot>0){
+      const sill=emit(o.a,o.b,y,o.bot);
+      if(sill&&o.bot<=1.2&&o.top-o.bot>=1.15)windows.push(sill);
+    }
     if(o.top<h)emit(o.a,o.b,y+o.top,h-o.top);
     if(trim){
       const mid=(o.a+o.b)/2,len=o.b-o.a,d=thick+.12;
-      if(o.bot>0)box(world,alongX?mid:fixed,y+o.bot,alongX?fixed:mid,alongX?len+.18:d,.11,alongX?d:len+.18,trim);
-      box(world,alongX?mid:fixed,y+o.top,alongX?fixed:mid,alongX?len+.18:d,.11,alongX?d:len+.18,trim);
+      for(const edge of [o.bot,o.top])if(edge>0)
+        wall(alongX?mid:fixed,alongX?fixed:mid,alongX?len+.18:d,alongX?d:len+.18,.11,trim,y+edge-.055);
       for(const s of [o.a,o.b]){
-        box(world,alongX?s:fixed,y+(o.bot+o.top)/2,alongX?fixed:s,alongX?.1:d,o.top-o.bot,alongX?d:.1,trim);
+        wall(alongX?s:fixed,alongX?fixed:s,alongX?.1:d,alongX?d:.1,o.top-o.bot,trim,y+o.bot);
       }
     }
     cur=o.b;
@@ -530,11 +534,11 @@ function buildCommercial(cx,cz){
   // Walkable staircase (12 visual timber treads, smooth ramp math in mission.js) + handrails.
   for(let i=0;i<12;i++){
     const f=(i+.5)/12;
-    box(world,mix(sx0,sx1,f),f*fh/2,(sz0+sz1)/2,(sx1-sx0)/12+.04,f*fh,sz1-sz0,i%2?stairWood:0x9e6a3e);
+    wall(mix(sx0,sx1,f),(sz0+sz1)/2,(sx1-sx0)/12+.04,sz1-sz0,f*fh,i%2?stairWood:0x9e6a3e).tread=true;
   }
   beam([sx0,.95,sz1-.15],[sx1,fh+.95,sz1-.15],.09,.09,iron);
   // Low stair balustrades (1F side + 2F stairwell guardrail).
-  wall((sx0+sx1)/2,sz1+.12,sx1-sx0,.24,1.02,limestone);
+  wall((sx0+sx1)/2,sz1+.12,sx1-sx0,.24,1.02,limestone).walkTop=fh+1.02;
   wall((sx0+sx1)/2,sz1+.12,sx1-sx0,.24,1.02,limestone,fh);
   box(world,(sx0+sx1)/2,fh+1.06,sz1+.12,sx1-sx0+.12,.1,.32,teal);
   // 2F exterior walls with balcony door and shoot-through windows overlooking Plaza & Cathedral.
@@ -690,9 +694,10 @@ function buildShop(o){
     const n=Math.ceil(h/.3);
     for(let i=0;i<n;i++){
       const rise=h*(i+1)/n;
-      box(world,mix(a,b,(i+.5)/n),rise/2,(c+d)/2,(b-a)/n,rise,d-c,i%2?wood:0xb67c44);
+      wall(mix(a,b,(i+.5)/n),(c+d)/2,(b-a)/n,d-c,rise,i%2?wood:0xb67c44).tread=true;
     }
-    for(const y of [0,h])wall((a+b)/2,d+.11,b-a,.22,1.04,trimColor,y);
+    wall((a+b)/2,d+.11,b-a,.22,1.04,trimColor).walkTop=h+1.04;
+    wall((a+b)/2,d+.11,b-a,.22,1.04,trimColor,h);
     beam([a,.95,d],[b,h+.95,d],.1,.1,iron);
     for(const s of [-1,1]){
       const height=roof?1.13:3.4,edge=s===1?z1-.19:z0+.19;
@@ -949,8 +954,8 @@ function gardens(){
     [61,27,9,.6],[72,-21,6,.6],[-67,26,7,.6],[-50,40,.6,8],[-10,56,7,.6],[-39,-53,9,.6],
     [57,-52,8,.6],[83,26,.6,9],[-69,-5,.6,7],[-25,-5,6,.6],[8,29,5,.6]]){
     wall(x,z,w,l,1.09,0xbfa686);
-    box(world,x,1.09,z,w+.11,.12,l+.11,limestone);
-    for(const s of [-1,1])box(world,x+s*(w-.6)*.39,.59,z+s*(l-.6)*.39,.76,1.19,.75,trimStone);
+    wall(x,z,w+.11,l+.11,.12,limestone,1.03);
+    for(const s of [-1,1])wall(x+s*(w-.6)*.39,z+s*(l-.6)*.39,.76,.75,1.19,trimStone);
   }
   for(const [x,z] of [[-45,13],[-33,-8],[-16,16],[25,18],[46,-6],[53,14],[32,-13],[-21,-12],
     [-62,55],[-42,56],[0,59],[28,58],[55,58],[81,43],[82,-13],[-11,-52],[22,-52],[-63,-50]]){

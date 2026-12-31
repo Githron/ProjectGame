@@ -11,11 +11,12 @@ function bodyPoint(p,h){
 const eye=p=>bodyPoint(p,eyeHeight(p));
 const chest=p=>bodyPoint(p,chestHeight(p));
 const stats={
-  pistol:{name:'Pistol',size:12,damage:48,rate:.27,reload:1.08},
-  rifle:{name:'M4',size:30,damage:41,rate:.105,reload:1.52},
-  shotgun:{name:'Shotgun',size:6,damage:35,rate:.78,reload:1.85},
-  sniper:{name:'Sniper',size:5,damage:195,rate:1.08,reload:2.1}
+  pistol:{name:'Pistol',size:12,damage:34,head:350,rate:.27,reload:1.08},
+  rifle:{name:'M4',size:30,damage:32,head:350,rate:.105,reload:1.52},
+  shotgun:{name:'Shotgun',size:6,damage:36,head:80,rate:.78,reload:1.85,full:12,max:55,floor:.3},
+  sniper:{name:'Sniper',size:5,damage:140,head:400,rate:1.08,reload:2.1}
 };
+const shotgunSpread=p=>.135-.07*p.ads;
 function gun(kind){
   const spec=stats[kind];
   return {kind,...spec,ammo:spec.size,reserve:spec.size*(kind==='sniper'?3:4)};
@@ -48,7 +49,7 @@ const lines={
   photo:[["Bisita","Dito, kuha tayo!",67.825,1.307],["Bisita","Ang ganda naman dito!",69.332,1.111]],
   panic:[["Sibilyan","Takbo!",70.643,0.474],["Sibilyan","May putukan!",71.317,0.742],["Sibilyan","Tulong!",72.259,0.512]]
 };
-const input={x:0,z:0,shoot:false,aim:false,lean:0,preview:false,sprint:false,cameraSpeed:1,aimSpeed:1};
+const input={x:0,z:0,shoot:false,aim:false,lean:0,preview:false,sprint:false,touch:false,cameraSpeed:1,aimSpeed:1};
 let gameMode='campaign',difficulty='normal';
 const navBounds=cityBounds;
 const inNav=p=>p.x>=navBounds.left&&p.x<=navBounds.right&&p.z>=navBounds.top&&p.z<=navBounds.bottom;
@@ -68,7 +69,7 @@ function openGround(a,b){
   const ay=a.y||0,by=b.y||0;
   if(abs(ay-by)>1.2)return false;
   const d=hypot(b.x-a.x,by-ay,b.z-a.z);
-  return !d||trace([a.x,ay+.28,a.z],[(b.x-a.x)/d,(by-ay)/d,(b.z-a.z)/d],d)>=d;
+  return !d||trace([a.x,ay+.28,a.z],[(b.x-a.x)/d,(by-ay)/d,(b.z-a.z)/d],d,true)>=d;
 }
 function stepPets(dt){
   for(const p of mission.pets){
@@ -267,6 +268,16 @@ function inVehicle(v,x,z,pad){
 function trafficHit(x,z,pad){
   return mission?.traffic.some(v=>inVehicle(v,x,z,pad));
 }
+function vehicleAt(x,z,pad){
+  if(inVehicle(mission.car,x,z,pad))return mission.car;
+  return mission.traffic.find(v=>inVehicle(v,x,z,pad));
+}
+function vehicleTop(v,x,z){
+  if(v.kind==='jeep')return 2.68;
+  if(v.kind==='trike')return 1.93;
+  const localZ=(z-v.z)*cos(v.yaw)-(x-v.x)*sin(v.yaw);
+  return abs(localZ-.28)<=1.175?1.83:1.14;
+}
 function stepTraffic(dt){
   for(const v of mission.traffic){
     const t=v.stops[v.stop];
@@ -352,9 +363,10 @@ function begin(mode=gameMode) {
   for(const d of doors)d.changed=undefined;
   gameMode=mode==='zombies'?'zombies':'campaign';
   const pistol=gun('pistol');
-  player=Object.assign(actor('Wella',spawn.x,spawn.z,100),{
-    pitch:-.018,vel:0,gun:pistol,guns:[pistol],grenades:0,kits:0,stance:'stand',lean:0,
-    reload:0,kick:0,ads:0,shield:0,armor:0,switching:0
+  const start=gameMode==='zombies'?spawn:{x:7.5,z:93.2};
+  player=Object.assign(actor('Wella',start.x,start.z,100),{
+    yaw:gameMode==='zombies'?0:.85,pitch:-.018,vel:0,gun:pistol,guns:[pistol],grenades:0,kits:0,stance:'stand',lean:0,
+    reload:0,healing:0,kick:0,ads:0,shield:0,armor:0,switching:0
   });
   romelo=null;
   const west=towers[1];
@@ -394,18 +406,19 @@ function begin(mode=gameMode) {
     e.hp=e.maxHP=Math.round(e.maxHP*(1+.12*level));e.cool*=1-.12*level;
   }
   mission={mode:gameMode,wave:gameMode==='zombies'?1:0,difficulty,level,prep:0,best:bestWave(),rescued:0,
-    time:0,kills:0,left:enemies.length,hit:0,hurt:0,side:0,started:null,finish:0,step:0,
+    time:0,kills:0,left:enemies.length,hit:0,heavyHit:0,headHit:0,hurt:0,side:0,started:null,finish:0,step:0,
+    grace:gameMode==='zombies'?0:10,killer:null,
     toast:'',toastTime:0,radio:'',radioTime:0,radioCheck:0,chatterAt:6,ambientAt:2,revive:0,coverUntil:0,drop:null,nextDrop:14,drops:0,
-    car:{...carSpawn,speed:0,steer:0},driving:false,district:districts[0].name,building:'',closed:new Set(),
+    car:{...carSpawn,hw:1.025,hl:2.3,speed:0,steer:0},driving:false,district:districts[0].name,building:gameMode==='zombies'?'':'Gonzaga Arcade',closed:new Set(),
     loot:scatterLoot(),grenade:null,traffic:makeTraffic(),civilians:makeCivilians(),pets:[
-      pet('terrier',spawn.x-.96,spawn.z-4.55,2.45,player),
+      pet('terrier',gameMode==='zombies'?spawn.x-.96:player.x+.8,gameMode==='zombies'?spawn.z-4.55:player.z-.9,2.45,player),
       pet('black',9.8,69.7,Math.PI),
       pet('spotted',18.55,72.3,-2.8)
     ]};
   if(gameMode==='zombies'){
     spawnWave(1);
     tell('Rescue the survivor at the mint cross',3.6);
-  }
+  }else tell('Gonzaga Arcade · 10s',3.2);
   radio('ready');
 }
 function tell(text,duration=2) {
@@ -474,7 +487,9 @@ function floorAt(x,z,y=0){
 function hitBlock(x,z,pad,y=0,baseY=y){
   const bot=baseY>0?baseY+.45:0,top=y>0?y+1.8:2;
   const hit=b=>{
-    if(b.h<=bot||b.y>=top||x<=b.x0-pad||x>=b.x1+pad||z<=b.z0-pad||z>=b.z1+pad)return false;
+    if(b.y>=top||x<=b.x0-pad||x>=b.x1+pad||z<=b.z0-pad||z>=b.z1+pad)return false;
+    // Feet follow the smooth ramp. Keep its open rail side solid all the way up.
+    if(b.tread?b.h<=baseY+.65:(b.walkTop??b.h)<=bot)return false;
     if(b.ux===undefined)return true;
     const dx=x-b.x,dz=z-b.z;
     return abs(dx*b.ux+dz*b.uz)<b.hw+pad&&abs(-dx*b.uz+dz*b.ux)<b.hl+pad;
@@ -527,7 +542,7 @@ function updateDistrict(){
   mission.district='';
 }
 function nearCar(){
-  return !!mission&&(mission.driving||(player.hp>0&&player.y<1.5&&!player.climbing&&!player.deck&&!mission.finish&&
+  return !!mission&&(mission.driving||(player.hp>0&&player.y<1.5&&!player.climbing&&!player.vault&&!player.deck&&!mission.finish&&
     distance(player,mission.car)<4.4&&openGround(player,mission.car)));
 }
 function nearDoor(){
@@ -561,7 +576,7 @@ function toggleCar(){
   if(!nearCar())return;
   if(!mission.driving){
     mission.driving=true;
-    p.stance='stand';p.lean=0;p.ads=0;p.vel=0;p.reload=0;
+    p.stance='stand';p.lean=0;p.ads=0;p.vel=0;p.jumpFrom=undefined;p.reload=0;
     input.aim=input.preview=input.shoot=false;
     p.x=c.x;p.z=c.z;p.yaw=c.yaw;
     tell('Drive · E to exit',2.4);
@@ -570,7 +585,8 @@ function toggleCar(){
   }
   const spots=[[-cos(c.yaw),-sin(c.yaw)],[cos(c.yaw),sin(c.yaw)],[-sin(c.yaw),cos(c.yaw)],[sin(c.yaw),-cos(c.yaw)]];
   for(const [ox,oz] of spots){
-    const ex=c.x+ox*2.35,ez=c.z+oz*2.35;
+    const reach=abs(ox*sin(c.yaw)-oz*cos(c.yaw))>.5?2.85:2.35;
+    const ex=c.x+ox*reach,ez=c.z+oz*reach;
     if(clearCity(ex,ez,.45)&&!trafficHit(ex,ez,.45)&&openGround(c,{x:ex,z:ez})){
       mission.driving=false;c.speed=0;c.steer=0;
       p.x=ex;p.z=ez;p.y=0;break;
@@ -666,15 +682,14 @@ function collect(kind){
   equip(found);
   tell(`${found.name} equipped`);
 }
+const medkitTime=3;
 function canHeal(){
   return player.kits>0&&player.hp>0&&player.hp<=40&&!player.climbing&&!mission.driving&&!mission.finish;
 }
 function heal(){
-  if(!canHeal())return;
-  player.kits--;
-  player.hp+=50;
-  tell('Medkit  /  +50 HP');
-  sound('heal');
+  if(player.healing||!canHeal())return;
+  player.healing=medkitTime;
+  tell('Using medkit',1.5);
 }
 function move(p,dx,dz) {
   const a=p.x,b=p.z,y=p.y||0;
@@ -682,11 +697,25 @@ function move(p,dx,dz) {
     p.x=clamp(p.x+dx,p.deck.x-2.5,p.deck.x+2.5);
     p.z=clamp(p.z+dz,p.deck.z-2.5,p.deck.z+2.5);
   }else{
-    // Check walls against takeoff floor so jumping cannot phase sideways over sills or railings.
-    const baseY=floorAt(p.x,p.z,y);
-    const clear=p===player||p.stops?(x,z,r,y,base)=>clearCity(x,z,r,y,base)&&(base>2.7||!trafficHit(x,z,r)):clearNav;
-    if(clear(p.x+dx,p.z,.39,y,baseY))p.x+=dx;
-    if(clear(p.x,p.z+dz,.39,y,baseY))p.z+=dz;
+    // Slide along the flight rather than catching on the rail or a projecting window frame.
+    if(abs(dx)>abs(dz))for(const b of upperFloors){
+      const r=b.ramps[0];
+      if(p.x+dx<r.x0-.4||p.x+dx>r.x1+.4||p.z<r.z0||p.z>r.z1)continue;
+      dz=clamp(clamp(p.z+dz,r.z0+.4,r.z1-.4)-p.z,-abs(dx),abs(dx));
+      break;
+    }
+    const free=p===player||p.stops?clearCity:clearNav;
+    const clear=(x,z)=>{
+      const base=floorAt(x,z,y);
+      if(!free(x,z,.39,Math.max(y,base),base))return false;
+      if(p===player){
+        const v=vehicleAt(x,z,.3);
+        return !v||y>=(v.kind==='jeep'?2.68:v.kind==='trike'?1.93:1.14);
+      }
+      return !p.stops||base>2.7||!trafficHit(x,z,.39);
+    };
+    if(dx&&clear(p.x+dx,p.z))p.x+=dx;
+    if(dz&&clear(p.x,p.z+dz))p.z+=dz;
     if(p!==player&&!p.tower)p.y=floorAt(p.x,p.z,y);
   }
   const step=hypot(p.x-a,p.z-b);
@@ -695,10 +724,11 @@ function move(p,dx,dz) {
   return step;
 }
 // Slab intersections stepped through the 32 m spatial hash for cover and visibility.
-function trace(origin,dir,limit=95) {
+function trace(origin,dir,limit=95,groundPath=false) {
   const [x,y,z]=origin,ix=1/(dir[0]||1e-8),iy=1/(dir[1]||1e-8),iz=1/(dir[2]||1e-8);
   if(dir[1]<0)limit=Math.min(limit,-y*iy);
   function check(b){
+    if(groundPath&&b.tread)return;
     let a,c,d,e;
     if(b.ux===undefined){
       a=(b.x0-x)*ix;c=(b.x1-x)*ix;d=(b.z0-z)*iz;e=(b.z1-z)*iz;
@@ -712,6 +742,18 @@ function trace(origin,dir,limit=95) {
     const near=Math.max(Math.min(a,c),Math.min(d,e),Math.min(f,g),0);
     const far=Math.min(Math.max(a,c),Math.max(d,e),Math.max(f,g));
     if(near<=far&&near<limit)limit=near;
+  }
+  // Navigation uses the static grid. Sight and projectiles also hit live vehicles.
+  function vehicle(v){
+    if(abs(v.x-x)>4+limit*abs(dir[0])||abs(v.z-z)>4+limit*abs(dir[2]))return;
+    const ux=cos(v.yaw),uz=sin(v.yaw);
+    const car=v===mission.car||v.kind==='taxi';
+    check({x:v.x,z:v.z,ux,uz,hw:v.hw,hl:v.hl,y:0,h:car?1.14:vehicleTop(v,v.x,v.z)});
+    if(car)check({x:v.x-.28*uz,z:v.z+.28*ux,ux,uz,hw:.91,hl:1.175,y:1.14,h:1.83});
+  }
+  if(!groundPath&&mission){
+    if(!mission.driving)vehicle(mission.car);
+    for(const v of mission.traffic)vehicle(v);
   }
   if(mission?.closed.size)for(const d of mission.closed)check(d.panel);
   if(!spatial||x<cityBounds.left||x>cityBounds.right||z<cityBounds.top||z>cityBounds.bottom){
@@ -737,8 +779,8 @@ function trace(origin,dir,limit=95) {
   return limit;
 }
 function sees(a,b) {
-  const delta=sub(chest(b),eye(a)),range=hypot(...delta);
-  return trace(eye(a),unit(delta),range)>=range-.01;
+  const start=eye(a);
+  return trace(start,sub(chest(b),start),1)===1;
 }
 // Two-metre cells covering all districts, with four edge bits.
 const cols=(navBounds.right-navBounds.left)/2,rows=(navBounds.bottom-navBounds.top)/2;
@@ -752,7 +794,7 @@ function buildGrid() {
   const stride=2*cols,solid=new Uint8Array(stride*2*rows);
   const panels=mission?.closed.size?[...mission.closed].map(d=>d.panel):[];
   for(const b of blocks.concat(panels)){
-    if(b.y>=2)continue;
+    if(b.y>=2||b.tread&&b.h<=.65)continue;
     const left=Math.max(1,Math.floor(b.x0-.47-navBounds.left)+1);
     const right=Math.min(stride,b.x1+.47-navBounds.left);
     const top=Math.max(1,Math.floor(b.z0-.47-navBounds.top)+1);
@@ -894,7 +936,7 @@ function callAlly() {
   romelo.cool=2.9;
   romelo.lastShot=mission.time;
   mission.revive=2.3;
-  player.shield=4;
+  player.shield=mission.level===2?1:4;
   actors.push(romelo);
   const x=pos.x-.95*cos(player.yaw),z=pos.z-.95*sin(player.yaw);
   const cat=clearCity(x,z,.39,romelo.y)?{x,z}:pos;
@@ -914,7 +956,8 @@ function hurt(amount,source) {
   if(!player.hp){
     mission.driving=false;mission.car.speed=0;mission.car.steer=0;
     mission.cause=blast?'Caught in the blast':source.role==='zombie'?'Overrun by zombies':source.role==='elite'?'Hit by a marksman':'Hit by a scout';
-    mission.finish=.72;
+    mission.killer=blast?null:source;
+    mission.finish=1.1;
     mission.revive=0;
     mission.radioTime=0;
     sound('voice',null);
@@ -929,19 +972,26 @@ function hurt(amount,source) {
     radio('hit');mission.hitCall=mission.time+16;
   }
 }
-function damage(enemy,n,byPlayer) {
+function damage(enemy,n,byPlayer,head=false) {
   if(enemy.hp<=0)return;
   enemy.hurt=.22;
   enemy.hp=Math.max(0,enemy.hp-n);
   enemy.wake=0;
   if(byPlayer){
     mission.hit=.18;
+    mission.grace=0;
+    if(head)mission.headHit=.28;
     enemy.focusUntil=mission.time+6;
   }
   if(enemy.hp){
-    if(enemy.role!=='zombie'&&mission.time>=enemy.coverAt){
-      if(enemy.tower)enemy.shift=enemy.tower.x+(enemy.x>enemy.tower.x?-1.9:1.9);
-      else seekCover(enemy,byPlayer?player:romelo);
+    if(enemy.role!=='zombie'){
+      const vet=mission.level===2;
+      enemy.aim=Math.max(0,(enemy.aim||0)-(vet?.1:.55));
+      if(!vet)enemy.cool=Math.max(enemy.cool,.45);
+      if(mission.time>=enemy.coverAt&&(!vet||enemy.hp<enemy.maxHP*.45)){
+        if(enemy.tower)enemy.shift=enemy.tower.x+(enemy.x>enemy.tower.x?-1.9:1.9);
+        else seekCover(enemy,byPlayer?player:romelo);
+      }
     }
     return;
   }
@@ -949,7 +999,7 @@ function damage(enemy,n,byPlayer) {
   mission.left--;
   if(byPlayer) mission.kills++;
   const name=enemy.role==='zombie'?'Zombie':enemy.role==='elite'?'Marksman':'Scout';
-  tell(`${byPlayer?'Wella':'Ron'}  /  ${name} down`,1.65);
+  tell(`${byPlayer?'Wella':'Ron'}  /  ${head?'Headshot · ':''}${name} down`,1.65);
   sound('down');
   if(!mission.left&&player.hp){
     if(mission.mode==='zombies'){
@@ -1010,7 +1060,7 @@ function lean(p){
 }
 function jump() {
   const p=player,t=ladderAt(p);
-  if(mission.driving)return;
+  if(mission.driving||p.vault)return;
   p.stance='stand';p.lean=0;
   if(t){
     p.direction=p.climbing?-p.direction:p.deck?-1:1;
@@ -1019,7 +1069,45 @@ function jump() {
     p.deck=null;
     input.aim=input.preview=false;
     sound('step');
-  }else if(!p.vel){p.vel=5.6;sound('step');}
+  }else if(!p.vel){p.jumpFrom=p.y;p.vel=5.6;sound('step');}
+}
+function tryVault(p,dx,dz){
+  if(p.jumpFrom===undefined||p.y<p.jumpFrom+.5||(!dx&&!dz))return;
+  const v=vehicleAt(p.x+dx,p.z+dz,.3);
+  if(v&&!p.jumpFrom&&v.kind!=='jeep'&&openGround(p,v)){
+    const y=vehicleTop(v,v.x,v.z);
+    if(clearCity(v.x,v.z,.39,y,0))p.vault={x:v.x,z:v.z,y,car:true};
+    return;
+  }
+  for(const w of windows){
+    if(abs(w.y-p.jumpFrom)>.35)continue;
+    const alongX=w.w>w.l,step=alongX?dz:dx;
+    const gap=alongX?w.z-p.z:w.x-p.x;
+    const half=(alongX?w.l:w.w)/2;
+    if(gap*step<=0||abs(gap-step)>half+.45)continue;
+    if(alongX?abs(p.x-w.x)>w.w/2-.45:abs(p.z-w.z)>w.l/2-.45)continue;
+    const offset=Math.sign(step)*(half+.51);
+    const x=alongX?p.x:w.x+offset,z=alongX?w.z+offset:p.z;
+    if(!clearCity(x,z,.39,w.y+.6,floorAt(x,z,w.y))||vehicleAt(x,z,.3))continue;
+    // Tuck through the opening, then stand once both feet clear the frame.
+    p.vault={x,z,y:w.h+.06};
+    p.y=p.vault.y;p.stance='crouch';
+    return;
+  }
+}
+function stepVault(p,dt){
+  const v=p.vault;
+  p.vel=-1;
+  if(p.y<v.y){p.y=Math.min(v.y,p.y+7*dt);return;}
+  const f=Math.min(1,dt*5.65/distance(p,v));
+  p.x=mix(p.x,v.x,f);p.z=mix(p.z,v.z,f);
+  if(f<1)return;
+  if(v.car)p.vel=0;
+  else{
+    const view=eyeHeight(p);
+    p.stance='stand';p.y+=view-eyeHeight(p);
+  }
+  p.vault=null;p.jumpFrom=undefined;
 }
 function climb(p,dt){
   const t=p.climbing;
@@ -1037,9 +1125,13 @@ function climb(p,dt){
     if(p.deck)tell('Watchtower  /  High ground');
   }
 }
-function tracer(a,b,team) {
-  shots.push({a,b,team,life:.103});
-  for(let i=0;i<4;i++)fragments.push({pos:b,v:[rand(-1,1),rand(0,2),rand(-1,1)],life:rand(.14,.3)});
+function shotLine(a,b) {
+  const delta=sub(b,a),t=trace(a,delta,1);
+  return {a,b:t<1?add(a,mul(delta,t)):b,blocked:t<1};
+}
+function tracer(line,team) {
+  shots.push({a:line.a,b:line.b,team,life:.103});
+  for(let i=0;i<4;i++)fragments.push({pos:line.b,v:[rand(-1,1),rand(0,2),rand(-1,1)],life:rand(.14,.3)});
 }
 function look(x,y) {
   const f=(1-player.ads*(player.gun.kind==='sniper'?.78:.53))*mix(input.cameraSpeed,input.aimSpeed,player.ads);
@@ -1060,43 +1152,89 @@ function playerFire() {
   if(mission.driving||input.preview||p.climbing||mission.finish||!p.hp)return;
   if(!g.ammo){reload();return;}
   g.ammo--;
+  mission.grace=0;
   p.cool=g.rate;p.flash=.068;p.kick=Math.min(1,p.kick+(g.kind==='shotgun'?1:.62));
   sound(g.kind);
   alertCivilians(p,38);
   investigate(p,mission.mode==='zombies'?72:38);
-  bullet(p.yaw,p.pitch);
-  if(g.kind==='shotgun'){
-    const spread=.065-.022*p.ads;
+  const blast=g.kind==='shotgun'?new Map():null;
+  bullet(p.yaw,p.pitch,blast);
+  if(blast){
+    const spread=shotgunSpread(p);
+    for(let i=0;i<4;i++){
+      const a=(i+.5)*TAU/4,b=i*TAU/4;
+      bullet(p.yaw+spread*.3*cos(a),p.pitch+spread*.3*sin(a),blast);
+      bullet(p.yaw+spread*.5*cos(b),p.pitch+spread*.5*sin(b),blast);
+    }
     for(let i=0;i<7;i++){
       const a=i*TAU/7;
-      bullet(p.yaw+spread*cos(a),p.pitch+spread*sin(a));
+      bullet(p.yaw+spread*cos(a),p.pitch+spread*sin(a),blast);
+    }
+    if(blast.size){
+      mission.hit=mission.heavyHit=.28;
+      if(blast.head)sound('headshot');
+      sound('impact');
+      for(const [e,n] of blast){
+        if(!e.tower){
+          const push=Math.min(1.15,.22+n*.085);
+          e.knockX=(e.knockX||0)+sin(p.yaw)*push;
+          e.knockZ=(e.knockZ||0)-cos(p.yaw)*push;
+        }
+        e.hurt=Math.max(e.hurt,.4);
+        if(e.hp&&e.role!=='zombie'){
+          e.aim=Math.max(0,(e.aim||0)-.22);
+          e.cool=Math.max(e.cool,.25);
+        }
+      }
     }
   }
   if(!g.ammo)reload();
 }
-function bullet(yaw,pitch) {
+function playerShot(yaw,pitch) {
   const p=player,g=p.gun,a=eye(p);
+  const muzzle=shotLine(a,add(a,[.22*cos(p.yaw),-.19,.22*sin(p.yaw)]));
+  if(muzzle.blocked)return muzzle;
   const dir=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)];
-  let best=trace(a,dir,g.kind==='shotgun'?28:g.kind==='sniper'?220:95),hit=null,part=0;
+  let best=trace(a,dir,g.max||(g.kind==='sniper'?220:95)),hit=null,end=null,zone='body';
   for(const e of enemies) {
     if(!e.hp)continue;
     const rel=sub([e.x,0,e.z],a);
     const d=dot([rel[0],0,rel[2]],dir)/(1-dir[1]**2);
-    if(d<=0||d>best+.22)continue;
+    if(d<=0||d>best)continue;
     const lateral=abs(rel[0]*cos(yaw)+rel[2]*sin(yaw));
     const y=a[1]+d*dir[1]-e.y;
-    const allowance=g.kind==='shotgun'?.46:.41+Math.min(.72,d*.021);
-    if(lateral<=allowance && y>-.05 && y<2+allowance*.45 && sees(p,e)) {
-      hit=e;best=d;part=y;
+    const headMin=e.role==='zombie'?1.40:1.52,top=e.role==='zombie'?1.85:2.00;
+    const allowance=g.kind==='shotgun'?.52:mission.level===2?.32+Math.min(.18,d*.005):.41+Math.min(.72,d*.021);
+    const headAllow=g.kind==='shotgun'?.28:mission.level===2?.24:.30+Math.min(.10,d*.003);
+    if(y>-.05 && y<top && lateral<=(y>=headMin?headAllow:allowance)) {
+      const point=[e.x,e.y+clamp(y,.33,1.9),e.z];
+      if(trace(a,sub(point,a),1)<1)continue;
+      hit=e;best=d;end=point;zone=y>=headMin?'head':y<.86?'limb':'body';
     }
   }
-  const end=hit?[hit.x,hit.y+clamp(part,.33,1.8),hit.z]:add(a,mul(dir,best));
-  tracer(add(a,[.22*cos(p.yaw),-.19,.22*sin(p.yaw)]),end,'player');
-  if(hit)damage(hit,part>1.58?g.damage*1.65:g.damage,true);
+  const line=shotLine(muzzle.b,end||add(a,mul(dir,best)));
+  if(!line.blocked&&hit)Object.assign(line,{hit,best,zone});
+  return line;
+}
+function bullet(yaw,pitch,blast) {
+  const p=player,g=p.gun,line=playerShot(yaw,pitch);
+  tracer(line,'player');
+  const {hit,best,zone,b:end}=line;
+  if(hit){
+    const base=zone==='head'?g.head:g.damage*(zone==='limb'?.65:1);
+    const falloff=g.full?(best<=g.full?1:clamp(1-(best-g.full)/(g.max-g.full)*(1-g.floor),g.floor,1)):1;
+    damage(hit,Math.round(base*falloff),true,zone==='head');
+    if(blast){
+      blast.set(hit,(blast.get(hit)||0)+1);
+      if(zone==='head')blast.head=true;
+      for(let i=0;i<6;i++)fragments.push({pos:end,v:[rand(-2.8,2.8),rand(.4,3.2),rand(-2.8,2.8)],life:rand(.18,.38)});
+    }else if(zone==='head')sound('headshot');
+  }
   else if(mission.time>(mission.civWarn||0)){
+    const a=line.a,dir=unit(sub(end,a)),range=hypot(...sub(end,a));
     for(const c of mission.civilians||[]){
       const rel=sub([c.x,0,c.z],a),d=dot([rel[0],0,rel[2]],dir)/(1-dir[1]**2);
-      if(d>0&&d<best&&abs(rel[0]*cos(yaw)+rel[2]*sin(yaw))<.45&&a[1]+d*dir[1]<1.9){
+      if(d>0&&d<range&&abs(rel[0]*cos(yaw)+rel[2]*sin(yaw))<.45&&a[1]+d*dir[1]<1.9){
         tell('Watch your fire · Civilian nearby',1.8);
         mission.civWarn=mission.time+4;
         break;
@@ -1154,8 +1292,12 @@ function stepGrenade(dt){
     else damage(e,amount,true);
   }
 }
+function isSprinting(){
+  return input.sprint&&!player.healing&&player.stance==='stand'&&!input.aim&&!input.shoot&&!input.preview&&!input.lean;
+}
 function stepPlayer(dt) {
   const p=player;
+  if(p.healing&&!canHeal())p.healing=0;
   if(mission.driving){
     stepCar(dt);
     updateDistrict();
@@ -1169,14 +1311,22 @@ function stepPlayer(dt) {
   if(p.climbing)climb(p,dt);
   else{
     const len=Math.max(1,hypot(input.x,input.z));
-    const running=input.sprint&&p.stance==='stand'&&!input.aim&&!input.shoot&&!input.preview&&!input.lean;
-    const speed=dt*(p.ads>0.5?3.35:running?8:5.65)*(p.stance==='crawl'?.29:p.stance==='crouch'?.62:1)/len;
-    mission.step+=move(p,(input.x*cos(p.yaw)+input.z*sin(p.yaw))*speed,(input.x*sin(p.yaw)-input.z*cos(p.yaw))*speed);
-    const floor=p.deck?.height||floorAt(p.x,p.z,p.y);
-    const wasGrounded=p.vel<=0&&p.y>=floor&&p.y-floor<=.4;
-    p.vel-=16*dt;p.y=Math.max(floor,p.y+p.vel*dt);
-    if(wasGrounded&&p.y>floor)p.y=floor;
-    if(p.y===floor)p.vel=0;
+    const pace=p.ads>0.5?3.35:isSprinting()?8:5.65;
+    const speed=dt*pace*(p.healing?.4:1)*(p.stance==='crawl'?.29:p.stance==='crouch'?.62:1)/len;
+    const dx=(input.x*cos(p.yaw)+input.z*sin(p.yaw))*speed,dz=(input.x*sin(p.yaw)-input.z*cos(p.yaw))*speed;
+    if(!p.vault)tryVault(p,dx,dz);
+    if(p.vault)stepVault(p,dt);
+    else{
+      mission.step+=move(p,dx,dz);
+      const v=p.y>=1.14&&vehicleAt(p.x,p.z,.3);
+      const floor=p.deck?.height||(v?vehicleTop(v,p.x,p.z):floorAt(p.x,p.z,p.y));
+      const wasGrounded=!p.vel&&p.y>=floor&&p.y-floor<=.4;
+      p.vel-=16*dt;
+      if(p.vel>0&&hitBlock(p.x,p.z,.39,p.y+p.vel*dt,floor))p.vel=-16*dt;
+      p.y=Math.max(floor,p.y+p.vel*dt);
+      if(wasGrounded&&p.y>floor)p.y=floor;
+      if(p.y===floor){p.vel=0;p.jumpFrom=undefined;}
+    }
   }
   updateDistrict();
   lean(p);
@@ -1188,6 +1338,16 @@ function stepPlayer(dt) {
   p.switching=Math.max(0,p.switching-dt);
   const zoom=input.aim&&!input.preview&&!p.reload&&!p.climbing?1:0;
   p.ads=abs(p.ads-zoom)<.001?zoom:mix(p.ads,zoom,Math.min(1,dt*12));
+  if(p.healing){
+    p.healing-=dt;
+    if(p.healing<1e-8){
+      p.healing=0;
+      p.kits--;
+      p.hp+=50;
+      tell('Medkit  /  +50 HP');
+      sound('heal');
+    }
+  }
   if(p.reload){
     p.reload=Math.max(0,p.reload-dt);
     if(!p.reload) {
@@ -1200,7 +1360,7 @@ function stepPlayer(dt) {
     const i=mission.loot.findIndex(l=>abs(p.y-(l.y||0))<1.35&&distance(p,l)<1.7&&sees(p,{...l,y:(l.y||0)-.86}));
     if(i>=0)collect(mission.loot.splice(i,1)[0].kind);
   }
-  if(!p.climbing&&!input.preview&&(input.shoot||input.aim)){
+  if((mission.level<2||input.touch)&&!p.climbing&&!input.preview&&(input.shoot||input.aim)){
     const [x,y,z]=eye(p);
     let best=.122,target;
     for(const e of enemies){
@@ -1249,7 +1409,14 @@ function seekCover(bot,source){
     }
   }
 }
+const enemyAimNeed=(bot,target=player)=>{
+  const elite=bot.role==='elite';
+  if(mission.level===2)return elite?(bot.holdPeek?.18:.38):(bot.holdPeek?.24:.48);
+  return Math.max(.55,(elite?1.25:.95)-.12*mission.level)+
+    (target===player&&abs(wrapAngle(angleTo(player,bot)-player.yaw))>.9?.35:0);
+};
 function stepEnemy(bot,dt) {
+  if(bot.role!=='zombie'&&mission.grace>0)return;
   if(bot.wakeDist&&distance(bot,player)<=bot.wakeDist)bot.wake=0;
   if(bot.wake>mission.time)return;
   bot.cool-=dt;
@@ -1277,7 +1444,7 @@ function stepEnemy(bot,dt) {
     else bot.stride=0;
     return;
   }
-  const elite=bot.role==='elite';
+  const elite=bot.role==='elite',vet=mission.level===2;
   if(bot.shift!==undefined){
     bot.x+=clamp(bot.shift-bot.x,-dt*3,dt*3);
     if(abs(bot.x-bot.shift)<.1)bot.shift=undefined;
@@ -1288,18 +1455,22 @@ function stepEnemy(bot,dt) {
     bot.flank<0&&distance(bot,romelo)<distance(bot,player)+3&&sees(bot,romelo));
   const target=protects?romelo:player;
   const d=distance(bot,target);
+  const range=elite?(vet?85:62):(vet?52:23);
   const visible=sees(bot,target);
+  const canAim=visible&&d<=range;
   if(visible){
     bot.heard=null;
     if(!bot.tower&&(!bot.lastSeen||distance(bot.lastSeen,target)>2))bot.lastSeen={x:target.x,y:target.y,z:target.z};
   }
   const drop=mission.drop;
   if(bot.cover&&mission.time<bot.hideUntil){
+    bot.seen=null;bot.aim=0;bot.burst=0;
     approach(bot,bot.cover,4.6,dt);
     return;
   }
   bot.cover=null;
   if(!visible&&!bot.tower){
+    bot.seen=null;bot.aim=0;bot.burst=0;
     const search=bot.heard||bot.lastSeen;
     if(search&&distance(bot,search)>1.5){
       if(bot.search!==search){bot.search=search;bot.searchUntil=mission.time+5;}
@@ -1308,10 +1479,12 @@ function stepEnemy(bot,dt) {
     bot.lastSeen=null;
   }
   if(drop?.scout===bot&&distance(bot,drop)>1.6){
+    bot.seen=null;bot.aim=0;bot.burst=0;
     approach(bot,drop,3.5,dt);
     return;
   }
-  if(!visible||d>(elite?62:23)) {
+  if(!canAim) {
+    bot.seen=null;bot.aim=0;bot.burst=0;
     if(bot.tower||!inNav(target)){bot.stride=0;return;}
     if(!elite&&d>12&&(bot.y||0)<1&&abs((bot.y||0)-(target.y||0))<1.2){
       if(!bot.wing||mission.time>=bot.rethink){
@@ -1328,31 +1501,52 @@ function stepEnemy(bot,dt) {
     approach(bot,target,elite?2.9:3.6,dt);
     return;
   }
-  bot.yaw=angleTo(bot,target);
+  // Reset reaction time on fresh sightlines; Veteran holds recent peek angles.
+  if(bot.seen!==target){
+    bot.holdPeek=vet&&target===player&&bot.seenPos&&mission.time-(bot.seenAt??-9)<3&&distance(target,bot.seenPos)<2.5;
+    bot.seen=target;bot.aim=0;bot.burst=0;
+    bot.cool=Math.max(bot.cool,enemyAimNeed(bot,target));
+  }else bot.aim+=dt;
+  bot.seenAt=mission.time;
+  bot.seenPos={x:target.x,y:target.y,z:target.z};
+  const aimYaw=angleTo(bot,target),aimDiff=wrapAngle(aimYaw-bot.yaw);
+  bot.yaw+=aimDiff*Math.min(1,dt*(elite?6:7));
   const k=elite?0:sin(mission.time*1.55+bot.flank)*dt*2.15;
   const retreat=d<5?dt*2.8:0;
   if(!bot.tower)move(bot,k*cos(bot.yaw)-retreat*sin(bot.yaw),k*sin(bot.yaw)+retreat*cos(bot.yaw));
   bot.plan=0;
-  if(bot.cool>0||!sees(bot,target))return;
+  const midBurst=!elite&&(bot.burst||0)%3!==0;
+  if(bot.cool>0||bot.aim<enemyAimNeed(bot,target)||abs(aimDiff)>.18||(!vet&&!midBurst&&mission.time<(mission.nextShot||0))||!sees(bot,target))return;
   if(elite){
-    bot.cool=3.2;
+    bot.cool=vet?2.1:3.2;bot.aim=0;if(!vet)mission.nextShot=mission.time+.45;
     if(bot.tower)bot.shift=bot.tower.x+(bot.x>bot.tower.x?-1.9:1.9);
     else if(mission.time>=bot.coverAt)seekCover(bot,target);
   }
   else{
     bot.burst=(bot.burst||0)+1;
-    bot.cool=bot.burst%3?.18:rand(2.3,3.2);
+    if(bot.burst%3){bot.cool=.22;if(!vet&&bot.burst%3===1)mission.nextShot=mission.time+.45;}
+    else{bot.cool=vet?rand(1.2,1.8):rand(2.3,3.2);bot.aim=0;}
   }
-  bot.flash=.091;
+  bot.flash=.091;bot.firedAt=mission.time;
   const from=eye(bot);from[1]-=.19;
   const to=chest(target);
   bot.cool*=1-.1*mission.level;
-  const hit=elite||random()<(d<13?.78:.6)+.08*mission.level;
-  if(!hit){to[0]+=rand(-1.6,1.6);to[1]+=1.2;}
-  tracer(from,to,'enemy');
+  const moving=target===player&&(abs(input.x)+abs(input.z)>.1||player.vel!==0);
+  const sprinting=moving&&isSprinting();
+  const firstShot=(bot.burst-1)%3===0;
+  const fall=elite?Math.max(0,d-20)*.0025:Math.max(0,d-10)*.006;
+  const hitChance=vet
+    ?(elite?clamp(.94-(moving?.1:0)-(sprinting?.16:0)-fall,.45,.94):clamp(.76-(moving?.08:0)-(sprinting?.1:0)-fall,.3,.9))
+    :elite
+      ?clamp(.9+.03*mission.level-(moving?.12:0)-(sprinting?.2:0)-fall,.38,.94)
+      :clamp(.62+.08*mission.level+(firstShot?-.1:0)-(moving?.1:0)-(sprinting?.12:0)-fall,.2,.9);
+  const hit=random()<hitChance;
+  if(!hit){to[0]+=rand(-1.6,1.6);to[1]+=.9;}
+  const line=shotLine(from,to);
+  tracer(line,'enemy');
   sound(elite?'sniper':'enemy',d);
   alertCivilians(bot,38);
-  if(hit&&target===player)hurt(elite?38:13,bot);
+  if(hit&&!line.blocked&&target===player)hurt(elite?(vet?55:38):(vet?19:13),bot);
 }
 function stepDrop(dt){
   const m=mission;
@@ -1528,23 +1722,30 @@ function stepAlly(dt) {
   ally.cool=mission.left<=2?3.65:5.85;
   ally.flash=.105;
   const start=eye(ally);start[1]-=.19;
-  tracer(start,chest(target),'ally');
+  const line=shotLine(start,chest(target));
+  tracer(line,'ally');
   sound('sniper',distance(ally,player));
   alertCivilians(ally,38);
-  damage(target,90,false);
+  if(!line.blocked)damage(target,90,false);
 }
 function simulate(dt) {
   const m=mission;
   m.time+=dt;
-  for(const key of ['hurt','hit','toastTime','radioTime'])m[key]=Math.max(0,m[key]-dt);
+  for(const key of ['hurt','hit','heavyHit','headHit','toastTime','radioTime','grace'])m[key]=Math.max(0,m[key]-dt);
   for(const p of actors) {
     p.hurt=Math.max(0,p.hurt-dt);
     p.flash=Math.max(0,p.flash-dt);
+    if((p.knockX||p.knockZ)&&!p.tower){
+      const f=Math.min(1,dt*10);
+      move(p,p.knockX*f,p.knockZ*f);
+      p.knockX*=1-f;p.knockZ*=1-f;
+      if(abs(p.knockX)+abs(p.knockZ)<.01)p.knockX=p.knockZ=0;
+    }
     if(!p.hp)p.death=Math.max(0,p.death-dt);
   }
   if(m.finish>0) {
     m.finish-=dt;
-    player.flash=0;player.kick=0;
+    player.flash=0;player.kick=0;player.healing=0;
     if(m.finish<=0){
       if(player.hp)win();
       else lose();
