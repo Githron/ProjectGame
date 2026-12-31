@@ -3,47 +3,25 @@ const hud=$('effects').getContext('2d');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let screenName='menu',clock=0,lastFrame=0,paused=false,paint,lookoutMesh;
 let cssWidth,cssHeight,scale,frameID,endingTime=0,software=false;
-let enabled=true,audio,noise,voices,speaking;
+let enabled=true,audio,noise;
 
 function wakeAudio(){
   if(!enabled||!window.AudioContext)return;
   if(!audio){
     audio=new AudioContext();
-    voices=fetch('radio.mp3',{cache:'no-cache'}).then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b))
-      .catch(()=>null);
     noise=audio.createBuffer(1,audio.sampleRate*.45,audio.sampleRate);
     const samples=noise.getChannelData(0);
     for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
   }
   if(!paused&&audio.state==='suspended')audio.resume();
 }
-function speak(take){
-  if(speaking?.buffer)speaking.stop();
-  if(!take||!enabled||!audio){speaking=null;return;}
-  const source=speaking=audio.createBufferSource();
-  voices.then(buffer=>{
-    if(!buffer||source!==speaking)return;
-    const [who,,start,length]=take;
-    source.buffer=buffer;
-    const gain=audio.createGain();
-    gain.gain.value=who==='Wella'||who==='Ron'||who==='Scout'?.95:.5;
-    if(who==='Scout'||who==='Ron'&&(!romelo||distance(romelo,player)>14)){
-      const band=audio.createBiquadFilter();
-      band.type='bandpass';band.frequency.value=1650;band.Q.value=.48;
-      source.connect(band).connect(gain);
-    }else source.connect(gain);
-    gain.connect(audio.destination);
-    source.start(audio.currentTime+.015,start,length+.04);
-  });
-}
 function sound(kind,range=0){
-  if(kind==='voice'){speak(range);return;}
   if(!audio||!enabled||audio.state!=='running')return;
   function play(buzz,hz,end,duration,volume,delay=0) {
     const t=audio.currentTime+delay;
     const gain=audio.createGain();
     gain.gain.setValueAtTime(.00001,t);
-    gain.gain.linearRampToValueAtTime(volume*(mission?.radioTime ? .64 : 1)/(1+range*.048),t+.004);
+    gain.gain.linearRampToValueAtTime(volume/(1+range*.048),t+.004);
     gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
     const source=buzz?audio.createBufferSource():audio.createOscillator();
     if(buzz){
@@ -78,7 +56,15 @@ function sound(kind,range=0){
   else if(kind==='howl'){play(false,410,67,1.52,.15);play(false,388,59,1.25,.1,.13);play(true,870,210,.45,.22);}
   else if(kind==='click')play(true,4100,2200,.07,.16);
   else if(kind==='load'){play(true,2800,1300,.135,.24);play(true,3750,650,.124,.21,.15);}
-  else if(kind==='ouch'){play(false,126,48,.32,.32);play(true,720,160,.32,.42);}
+  else if(kind==='ouch'){
+    // Subtle muffled "ugh" grunt on player hit only.
+    const t=audio.currentTime,g=audio.createGain(),f=audio.createBiquadFilter(),o=audio.createOscillator(),b=audio.createBufferSource();
+    o.type='sawtooth';o.frequency.setValueAtTime(132+Math.random()*14,t);o.frequency.exponentialRampToValueAtTime(78,t+.17);
+    b.buffer=noise;f.type='bandpass';f.frequency.setValueAtTime(420,t);f.frequency.exponentialRampToValueAtTime(290,t+.17);f.Q.value=2.4;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.095,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+.185);
+    o.connect(f);b.connect(f);f.connect(g).connect(audio.destination);
+    o.start(t);b.start(t);o.stop(t+.19);b.stop(t+.19);
+  }
   else if(kind==='critical'){play(false,108,50,.34,.33);play(false,94,46,.3,.28,.32);}
   else if(kind==='shotgun'){
     play(true,3300,150,.41,.73);play(false,133,35,.38,.45);
@@ -325,7 +311,7 @@ $('audio').onclick=$('mute').onclick=()=>{
   $('audio').setAttribute('aria-pressed',String(enabled));
   $('mute').textContent=enabled?'Mute':'Unmute';
   if(enabled){wakeAudio();sound('click');}
-  else {speak(null);audio?.suspend();}
+  else audio?.suspend();
 };
 async function enterFull() {
   if(!document.fullscreenEnabled||document.fullscreenElement)return;
@@ -351,7 +337,7 @@ function openHelp(){
   const inGame=screenName==='play';
   if(inGame)audio?.suspend();
   $('help-title').textContent=inGame?'Mission paused':'How to play';
-  $('objective').textContent=gameMode==='zombies'?'Survive the night. Follow mint crosses for rescues and supply runs.':'Clear 20 hostiles. Ron heals once. Zero HP ends the mission.';
+  $('objective').textContent=gameMode==='zombies'?'Survive the night. Follow mint crosses for rescues and supply runs.':'Clear 20 hostiles. Your ally heals once. Zero HP ends the mission.';
   $('continue').textContent=inGame?'Resume':'Got it';
   $('exit').hidden=!inGame;
   $('mute').hidden=!inGame;
@@ -360,7 +346,7 @@ function openHelp(){
 $('guide').onclick=$('pause').onclick=openHelp;
 $('pause').onpointerdown=e=>{if(!e.isPrimary)openHelp();};
 $('continue').onclick=()=>$('help').close();
-$('exit').onclick=()=>{speak(null);$('help').close();scene('menu');};
+$('exit').onclick=()=>{$('help').close();scene('menu');};
 $('help').onclose=()=>{
   paused=false;
   if(screenName==='play'){document.activeElement?.blur();wakeAudio();}
@@ -374,8 +360,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 function win(){
   endingTime=0;
-  speak(null);
-  $('score').textContent=`Wella: ${mission.kills}  ·  Ron: ${enemies.length-mission.kills}`;
+  $('score').textContent=`Kills: ${mission.kills}  ·  Ally: ${enemies.length-mission.kills}`;
   scene('ending');
   $('ending').querySelector('h2').focus({preventScroll:true});
   if(!reduced) {
@@ -388,7 +373,7 @@ function lose(){
   $('cause').textContent=mission.cause+'.';
   $('result').textContent=mission.mode==='zombies'
     ?`Wave ${mission.wave}  ·  Best ${mission.best}  ·  ${mission.rescued} rescued  ·  ${mission.kills} down`
-    :`Wella: ${mission.kills}  ·  Ron: ${enemies.length-mission.left-mission.kills}  ·  ${mission.left} left`;
+    :`Kills: ${mission.kills}  ·  Ally: ${enemies.length-mission.left-mission.kills}  ·  ${mission.left} left`;
   scene('defeat');
   $('defeat').querySelector('h2').focus({preventScroll:true});
   sound('critical');
@@ -517,21 +502,8 @@ function poster(win) {
   const cam=frame(view,0,win?9.35:9.51,0,sway,-(win?(narrow?.276:.124):narrow?.245:.149));
   const z=win?(narrow?Math.max(3.36,1.55/aspect):2.85):narrow?2.34:1.69;
   const center=win?(narrow?0:aspect*.222*z):aspect*(narrow?.171:.231)*2*z*Math.tan(fov*.5);
-  if(win) {
-    const walk=reduced?0:Math.max(0,1-endingTime/1.7);
-    fireworks(t,cam,fov);
-    soldier(frame(view,center-.52,8,-z,1.91),'Wella',0,0,t,'team');
-    soldier(frame(view,center+.52+walk*.95,8,-z,-1.91),'Ron',t*8,walk>0?.73:0,t,'team');
-    const petsX=center*(z-.25)/z,faceCamera=Math.PI+Math.atan2(center,z);
-    for(const s of [-1,1]){
-      const x=petsX+s*.27;
-      stone(view,x,7.99,-z+.25,.46,.28,.59,s<0?0x937458:0x876148,7);
-      petModel(frame(view,x,8.18,-z+.25,faceCamera+s*.13),s<0?'terrier':'cat',0,0,t);
-    }
-  } else {
-    soldier(frame(view,center,8,-z,-.93), 'Wella',0,0,t,'poster');
-    chopper(frame(view,-8+sin(t*.21)*5,21+sin(t)*.6,-74,-1.96,-.13,-.15),t);
-  }
+  soldier(frame(view,center,8,-z,-.93),'Wella',0,0,t,'poster');
+  if(!win)chopper(frame(view,-8+sin(t*.21)*5,21+sin(t)*.6,-74,-1.96,-.13,-.15),t);
   const dynamic=mesh(),objects=new Float32Array(lookoutMesh.length+dynamic.length);
   objects.set(lookoutMesh);objects.set(dynamic,lookoutMesh.length);
   paint(cam,fov,objects,null);
@@ -809,7 +781,7 @@ function drawHud() {
       health.firstChild.style.background=p.hp<40?'#ff6557':'';
     }
     $('ally').hidden=!romelo;
-    text($('ally').lastChild,m.revive?'Ron  /  Healing':m.time<m.coverUntil?'Ron  /  Covering':'Ron');
+    text($('ally').lastChild,m.revive?'Ally  /  Healing':m.time<m.coverUntil?'Ally  /  Covering':'Ally');
     $('armor').hidden=!p.armor;
     text($('armor'),`Armor ${p.armor}`);
     $('radio').hidden=!m.radioTime;
@@ -887,7 +859,7 @@ function drawHud() {
         v>allyTop[1]-font-20&&v<allyTop[1]+2.1*pxPerMeter+margin)continue;
     }
     if(friendly){
-      const label=`RON  ${Math.ceil(distance(p,e))} m`;
+      const label=`ALLY  ${Math.ceil(distance(p,e))} m`;
       hud.font=`700 ${font}px Condensed,sans-serif`;
       const half=hud.measureText(label).width/2+6;
       const banner=project([gate.x,6.42,gate.z]);
@@ -989,7 +961,7 @@ function drawHud() {
     health.firstChild.style.background=p.hp<40?'#ff6557':'';
   }
   $('ally').hidden=!romelo;
-  text($('ally').lastChild,m.revive?'Ron  /  Healing':m.time<m.coverUntil?'Ron  /  Covering':'Ron');
+  text($('ally').lastChild,m.revive?'Ally  /  Healing':m.time<m.coverUntil?'Ally  /  Covering':'Ally');
   $('armor').hidden=!p.armor;
   text($('armor'),`Armor ${p.armor}`);
   const action=p.climbing?'Reverse':ladderAt(p)?p.deck?'Down':'Climb':'Jump';

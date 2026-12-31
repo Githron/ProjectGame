@@ -23,31 +23,27 @@ function gun(kind){
 }
 const lootName=kind=>kind==='medkit'?'Medkit':kind==='grenade'?'Grenades':stats[kind].name;
 const landingSites=[{x:16,z:21},{x:-42,z:3},{x:63,z:-1}];
-// Tagalog radio.mp3 sprite: speaker, subtitle, start and length in seconds.
+// Silent English callouts: speaker, text and display length in seconds.
 const lines={
-  ready:[["Wella","Tara, par!",0.15,0.864],["Wella","O, tara na!",1.214,0.848],["Wella","Handa ka na, par?",2.263,1.029]],
-  contact:[["Scout","Ayun sila!",3.492,0.687],["Scout","May kalaban!",4.378,0.686],["Scout","Nakita ko na sila!",5.264,0.936]],
-  rescue:[["Ron","Yuko, Wella! Ako na!",6.4,2.315],["Ron","Wella, dito na ’ko!",8.915,1.082],["Ron","Wella! Sa likod ko!",10.196,2.042]],
-  thanks:[["Wella","Salamat, par.",12.439,1.071],["Wella","Ayos, salamat!",13.709,1.018],["Wella","Buti dumating ka!",14.927,1.123]],
-  loading:[["Wella","Ikaw muna!",16.251,0.759],["Wella","Bantay, par!",17.21,0.823],["Wella","Sandali!",18.232,0.596]],
-  sniper:[["Ron","Par, sa tore!",19.029,0.882],["Ron","May sniper sa tore!",20.11,0.987]],
-  flank:[["Scout","Umiikot sila!",21.298,0.799],["Scout","Ingat, may paparating!",22.297,1.145]],
-  cover:[["Scout","Tago muna!",23.642,0.67],["Scout","Dapa!",24.512,0.472],["Scout","Yuko!",25.184,0.449]],
-  drop:[["Ron","Doon sa pulang usok!",25.833,1.138],["Ron","Par, may suplay tayo!",27.171,1.104]],
-  loot:[["Wella","Nakuha ko na!",28.475,0.987],["Wella","Ayos! May bala na!",29.662,2.145]],
-  help:[["Wella","Ron, tulong!",32.007,1.078],["Wella","Par, tulong naman!",33.285,1.098],["Wella","Ron! Dali!",34.582,1.816]],
-  hit:[["Wella","Aray!",36.598,0.576],["Wella","Teka, tinamaan ako!",37.374,1.305],["Wella","Aray, par!",38.879,0.893]],
-  hold:[["Ron","Kapit lang, par!",39.972,0.911],["Ron","Hinga muna, par.",41.083,1.021]],
-  guard:[["Ron","Sagot kita, par!",42.304,1.052],["Ron","Sige, ako muna.",43.556,1.127]],
-  close:[["Ron","Dito ka lang.",44.883,0.75],["Ron","Tabi ka sa ’kin, par.",45.832,1.101]],
-  last:[["Ron","Isa na lang, par!",47.133,0.995],["Ron","O, isa na lang!",48.328,0.942]],
-  behind:[["Ron","Par, sa likod mo!",49.47,1.01],["Ron","Likod, Wella!",50.681,0.869],["Ron","Lumingon ka, par!",51.75,1.045]],
-  horde:[["Wella","Ang dami nila!",52.995,0.933],["Wella","Heto na naman sila!",54.128,1.115],["Wella","Par, takbo!",55.442,0.933]],
-  saved:[["Ron","Ligtas na siya!",56.576,0.834],["Ron","Ayos! Ligtas na.",57.609,1.995],["Ron","Ligtas na, par.",59.805,1.034]],
-  shop:[["Tindera","Suki, bili na!",61.039,1.146],["Tindera","Ano sa ’yo, suki?",62.385,1.155],["Tindera","Sariwa pa ’yan!",63.74,1.009]],
-  reply:[["Mamimili","Magkano po?",64.949,0.774],["Mamimili","Dalawa po.",65.923,0.692],["Mamimili","Ito na lang po.",66.815,0.81]],
-  photo:[["Bisita","Dito, kuha tayo!",67.825,1.307],["Bisita","Ang ganda naman dito!",69.332,1.111]],
-  panic:[["Sibilyan","Takbo!",70.643,0.474],["Sibilyan","May putukan!",71.317,0.742],["Sibilyan","Tulong!",72.259,0.512]]
+  ready:[["HQ","MOVE OUT",1.6],["HQ","CLEAR THE AREA",1.8]],
+  contact:[["ALERT","CONTACT",1.6],["ALERT","ENEMY SPOTTED",1.6]],
+  rescue:[["ALLY","COVERING YOU",1.9],["ALLY","STAY DOWN",1.8]],
+  thanks:[["ALLY","CLEAR TO MOVE",1.7],["ALLY","GOOD TO GO",1.6]],
+  loading:[["YOU","RELOADING",1.3],["YOU","COVERING RELOAD",1.4]],
+  sniper:[["ALLY","SNIPER",1.8],["ALLY","TOWER SNIPER",1.9]],
+  flank:[["ALERT","FLANKING",1.6],["ALERT","INCOMING",1.5]],
+  cover:[["ALERT","ENEMY IN COVER",1.5],["ALERT","TAKING COVER",1.5]],
+  drop:[["HQ","DROP",1.9],["HQ","SUPPLY DROP",1.9]],
+  loot:[["YOU","SUPPLIED",1.5],["YOU","GEAR READY",1.5]],
+  help:[["ALERT","LOW HEALTH",1.8],["ALERT","FIND COVER",1.7]],
+  hit:[["ALERT","TAKING FIRE",1.5],["ALERT","HIT",1.4]],
+  hold:[["ALLY","HOLD POSITION",1.7],["ALLY","HOLD COVER",1.6]],
+  guard:[["ALLY","COVERING",1.6],["ALLY","MOVING UP",1.6]],
+  close:[["ALLY","STAY CLOSE",1.6],["ALLY","ON YOU",1.5]],
+  last:[["HQ","ONE LEFT",1.6],["HQ","FINAL TARGET",1.7]],
+  behind:[["ALLY","BEHIND",1.7],["ALLY","BEHIND YOU",1.7]],
+  horde:[["ALERT","WAVE INCOMING",1.8],["ALERT","MULTIPLE TARGETS",1.8]],
+  saved:[["HQ","SURVIVOR SAFE",1.8],["HQ","RESCUE COMPLETE",1.8]]
 };
 const input={x:0,z:0,shoot:false,aim:false,lean:0,preview:false,sprint:false,touch:false,cameraSpeed:1,aimSpeed:1};
 let gameMode='campaign',difficulty='normal';
@@ -168,9 +164,6 @@ function alertCivilians(origin,radius=38){
     if(distance(c,origin)<=radius){
       if(!c.panic){
         c.flee=1.15;c.plan=0;c.shelter=null;
-        if(distance(c,player)<10&&mission.time>(mission.panicCall||0)){
-          radio('panic');mission.panicCall=mission.time+18;
-        }
       }
       c.panic=Math.max(c.panic,7+Math.random()*4);
       c.fx=origin.x;c.fz=origin.z;c.wait=0;
@@ -408,7 +401,7 @@ function begin(mode=gameMode) {
   mission={mode:gameMode,wave:gameMode==='zombies'?1:0,difficulty,level,prep:0,best:bestWave(),rescued:0,
     time:0,kills:0,left:enemies.length,hit:0,heavyHit:0,headHit:0,hurt:0,side:0,started:null,finish:0,step:0,
     grace:gameMode==='zombies'?0:10,killer:null,
-    toast:'',toastTime:0,radio:'',radioTime:0,radioCheck:0,chatterAt:6,ambientAt:2,revive:0,coverUntil:0,drop:null,nextDrop:14,drops:0,
+    toast:'',toastTime:0,radio:'',radioTime:0,radioCheck:0,ambientAt:2,revive:0,coverUntil:0,drop:null,nextDrop:14,drops:0,
     car:{...carSpawn,hw:1.025,hl:2.3,speed:0,steer:0},driving:false,district:districts[0].name,building:gameMode==='zombies'?'':'Gonzaga Arcade',closed:new Set(),
     loot:scatterLoot(),grenade:null,traffic:makeTraffic(),civilians:makeCivilians(),pets:[
       pet('terrier',gameMode==='zombies'?spawn.x-.96:player.x+.8,gameMode==='zombies'?spawn.z-4.55:player.z-.9,2.45,player),
@@ -431,11 +424,10 @@ function radio(id,interrupt=false) {
   const takes=lines[id],last=lastTake[id];
   const i=last===undefined?Math.floor(Math.random()*takes.length):(last+1+Math.floor(Math.random()*(takes.length-1)))%takes.length;
   lastTake[id]=i;
-  const [speaker,text,,length]=takes[i];
+  const [speaker,text,length]=takes[i];
   mission.speaker=speaker;
   mission.radio=text;
-  mission.radioTime=Math.max(1.35,length+.4);
-  sound('voice',takes[i]);
+  mission.radioTime=Math.max(1.35,length);
 }
 // 32 m spatial hash keeps collision and raycasts fast across the expanded corridor.
 const bucketSize=32;
@@ -960,7 +952,6 @@ function hurt(amount,source) {
     mission.finish=1.1;
     mission.revive=0;
     mission.radioTime=0;
-    sound('voice',null);
   }else if(!romelo)callAlly();
   else if(player.hp<=30&&!mission.critical){
     mission.critical=true;
@@ -999,7 +990,7 @@ function damage(enemy,n,byPlayer,head=false) {
   mission.left--;
   if(byPlayer) mission.kills++;
   const name=enemy.role==='zombie'?'Zombie':enemy.role==='elite'?'Marksman':'Scout';
-  tell(`${byPlayer?'Wella':'Ron'}  /  ${head?'Headshot · ':''}${name} down`,1.65);
+  tell(`${byPlayer?'You':'Ally'}  /  ${head?'Headshot · ':''}${name} down`,1.65);
   sound('down');
   if(!mission.left&&player.hp){
     if(mission.mode==='zombies'){
@@ -1012,7 +1003,6 @@ function damage(enemy,n,byPlayer,head=false) {
     }
     mission.finish=1.65;
     mission.radioTime=0;
-    sound('voice',null);
   }else if(mission.left===1&&mission.mode!=='zombies')radio('last');
 }
 function reload() {
@@ -1607,21 +1597,6 @@ function stepEvents(dt){
       radio('sniper');m.sniper=true;
     }else if(!m.flank&&enemies.some(e=>e.hp&&e.wing&&distance(e,player)<25&&sees(e,player))){
       radio('flank');m.flank=true;
-    }
-    if(!m.radioTime&&m.time>=m.chatterAt){
-      const nearby=m.civilians.filter(c=>c.wait>0&&!c.panic&&distance(c,player)<9&&sees(player,c));
-      const vendor=nearby.find(c=>c.kind==='vendor');
-      const customer=vendor&&nearby.find(c=>c.kind==='shop'&&distance(c,vendor)<6);
-      const c=vendor||nearby.find(c=>c.kind==='sightsee');
-      if(c){
-        if(customer){
-          vendor.yaw=angleTo(vendor,customer);customer.yaw=angleTo(customer,vendor);
-          customer.wait=vendor.wait=Math.max(2.9,customer.wait);
-        }
-        radio(!vendor?'photo':m.reply===vendor&&customer?'reply':'shop');
-        m.reply=customer&&m.reply!==vendor?vendor:null;
-        m.chatterAt=m.time+(m.reply?2.6:15);
-      }else m.reply=null;
     }
   }
   if(m.time>=m.ambientAt){

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101e28">
   <link rel="icon" href="data:,">
-  <title>Operation: Protect Wella</title>
+  <title>Plaza Strike</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="render.js"></script>
   <script defer src="software.js"></script>
@@ -38,7 +38,7 @@
   <canvas id="effects" aria-hidden="true"></canvas>
   <main>
     <section id="menu" aria-label="Start mission">
-      <h1><span class="op">Operation</span><span class="title">Protect<br><strong>Wella</strong></span></h1>
+      <h1><span class="op">Bacolod</span><span class="title">Plaza<br><strong>Strike</strong></span></h1>
       <div class="brief">
         <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#pin"/></svg>Bacolod Plaza &amp; Downtown
         <i></i><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#scope"/></svg><span id="brief-mode">20 hostiles</span>
@@ -66,15 +66,15 @@
       <div id="look" aria-hidden="true"></div>
       <canvas id="radar" width="300" height="300" role="button" tabindex="0" aria-label="Open city map" aria-haspopup="dialog"></canvas>
       <div id="vitals">
-        <div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#med"/></svg> Wella <span id="hp">100</span></div>
+        <div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#med"/></svg> HP <span id="hp">100</span></div>
         <div id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div></div></div>
-        <div class="row" id="ally" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6q0 5 8 9 8-4 8-9V6Z"/><path d="m8 11 3 3 5-5"/></svg><span>Ron</span></div>
+        <div class="row" id="ally" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6q0 5 8 9 8-4 8-9V6Z"/><path d="m8 11 3 3 5-5"/></svg><span>Ally</span></div>
         <div class="row" id="armor" hidden></div>
       </div>
       <div id="remaining" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#scope"/></svg><span id="count">20 hostiles</span></div>
       <button id="pause" class="tool" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M16 4v16" stroke-width="4"/></svg></button>
       <div id="toast" role="status"></div>
-      <div id="radio" role="status" hidden><b>Ron</b><span lang="tl"></span></div>
+      <div id="radio" role="status" hidden><b>ALLY</b><span></span></div>
       <div id="stick" role="group" aria-label="Drag to move"><div id="knob"></div></div>
       <button id="sprint" class="round" aria-label="Drag joystick to or above here to sprint" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 8-7 8 7m-16 7 8-7 8 7" stroke-width="3"/></svg>
@@ -121,7 +121,7 @@
     <section id="ending" hidden aria-label="Victory">
       <h2 tabindex="-1">Victory<span class="op">Bacolod Public Plaza</span></h2>
       <div id="summary">
-        <p lang="tl">Ligtas na ang plaza, par!</p>
+        <p>Area cleared.</p>
         <p id="score"></p>
         <button class="action" id="again">Play again <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#reload-icon"/></svg></button>
       </div>
@@ -145,7 +145,7 @@
   <dialog id="help" aria-labelledby="help-title">
     <button id="edit-hud" class="tool edit"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#sliders"/></svg>Edit HUD</button>
     <h2 id="help-title">How to play</h2>
-    <p id="objective">Clear 20 hostiles. Ron heals once. Zero HP ends the mission.</p>
+    <p id="objective">Clear 20 hostiles. Your ally heals once. Zero HP ends the mission.</p>
     <dl>
       <dt>Move</dt><dd>Stick or WASD. Sprint: drag stick to or above arrows, or hold Shift.</dd>
       <dt>Fire</dt><dd>Bullet or F. Aim: sight or Q.</dd>

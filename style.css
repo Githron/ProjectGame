@@ -80,10 +80,10 @@ body[data-screen=play] #tools{display:none}
 #toast:empty{display:none}
 #hint{text-transform:none;color:white}
 #radio{bottom:calc(var(--bottom) + max(52px,3.6em));gap:.8em;font-size:.94em}
-#radio span{text-transform:none}
+#radio span{text-transform:uppercase;letter-spacing:.04em}
 #radio b{color:var(--mint);font-family:Condensed, sans-serif;letter-spacing:.06em}
-#radio[data-speaker=Wella] b{color:var(--gold)}
-#radio[data-speaker=Scout] b{color:#ffae88}
+#radio[data-speaker=YOU] b{color:var(--gold)}
+#radio[data-speaker=ALERT] b{color:#ffae88}
 #loading{top:60%}
 #stick{bottom:calc(var(--bottom) + var(--u)*.3);left:calc(var(--edge) + var(--u)*.4);width:calc(var(--u)*2.43);height:calc(var(--u)*2.43);display:grid;place-items:center;border-radius:50%;border:2px solid #ffffff9c;background:#0a162654;box-shadow:inset 0 0 0 6px #0a17283d}
 #stick:before,#stick:after{content:"";position:absolute;width:4px;height:94%;border-block:8px solid #fff9;box-sizing:border-box}
