@@ -71,6 +71,10 @@ function sound(kind,range=0){
     play(true,3200,510,.15,.17,.35);play(true,1400,460,.16,.19,.53);
   }
   else if(kind==='impact'){play(true,1200,140,.22,.58);play(false,98,32,.21,.56);}
+  else if(kind==='whizz'){
+    play(true,7600,1100,.095,.28);
+    play(false,1740,485,.125,.055,.008);
+  }
   else if(kind==='headshot'){play(false,2150,3400,.065,.22);play(true,4800,2400,.04,.16);}
   else if(kind==='down')play(false,1320,670,.17,.09);
   else if(kind==='zombie')play(false,145,58,.36,.28);
@@ -488,7 +492,11 @@ function renderPlay(){
     const r=s.team==='player'?.009:.018;
     beam(add(s.a,mul(sub(s.b,s.a),1-s.life/.11)),s.b,r,r,s.team==='ally'?0x179ffcb:0x1ffbb56);
   }
-  for(const s of fragments)box(world,...s.pos,.054,.052,.048,0x1ffe592);
+  for(const s of fragments){
+    if(s.dust){
+      if(!reduced)box(world,...s.pos,.11,.08,.09,0xd6c1a2);
+    }else box(world,...s.pos,.054,.052,.048,0x1ffe592);
+  }
   paint(cam,lens,mesh(),driving||!p.hp||p.climbing||scoped()?null:weaponView());
   if(screenName==='play'&&!hudLayout.editing)drawHud();
   else if(screenName==='defeat'&&m.killer)drawKiller();
@@ -752,6 +760,19 @@ function radar(){
   hud.restore();
   hud.fillStyle='#fff5bf';hud.beginPath();hud.moveTo(0,-7);hud.lineTo(5,5);hud.lineTo(0,3);hud.lineTo(-5,5);hud.fill();
 }
+function scopeGlint(e){
+  const delay=enemyFireDelay(e,player);
+  if(delay>.55||abs(wrapAngle(angleTo(e,player)-e.yaw))>.18)return;
+  const lens=eye(e),at=project(lens),from=eye(player);
+  if(!at||trace(from,sub(lens,from),1)<1)return;
+  const [x,y]=at,r=reduced?9:11-10*delay;
+  circle(x,y,r*.65,'#ff9c273d');
+  hud.fillStyle='#fff5c7';
+  hud.beginPath();hud.moveTo(x-r*1.4,y);hud.lineTo(x-1,y-1);
+  hud.lineTo(x,y-r*.66);hud.lineTo(x+1,y-1);hud.lineTo(x+r*1.4,y);
+  hud.lineTo(x+1,y+1);hud.lineTo(x,y+r*.66);hud.lineTo(x-1,y+1);hud.fill();
+  circle(x,y,2,'#fff','#ffbd29');
+}
 function drawHud() {
   const p=player,m=mission,driving=!!m.driving;
   const x=cssWidth/2,y=cssHeight/2;
@@ -834,6 +855,7 @@ function drawHud() {
   for(const e of actors){
     if(!e.hp)continue;
     const friendly=e===romelo;
+    if(!m.finish&&e.role==='elite'&&e.seen===p)scopeGlint(e);
     const screen=friendly?allyTop:project([e.x,e.y+2.05,e.z]);
     if(!screen||screen[0]<25||screen[0]>cssWidth-25||screen[1]<0||screen[1]>cssHeight-20){
       if(!friendly&&mission.level<2&&e.role!=='zombie'&&e.seen===p&&e.aim>0&&e.cool<.9){
