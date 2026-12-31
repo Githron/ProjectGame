@@ -1191,11 +1191,9 @@ function playerFire() {
   if(!g.ammo)reload();
 }
 function playerShot(yaw,pitch) {
-  const p=player,g=p.gun,a=eye(p);
-  const muzzle=shotLine(a,add(a,[.22*cos(p.yaw),-.19,.22*sin(p.yaw)]));
-  if(muzzle.blocked)return muzzle;
+  const p=player,g=p.gun,a=eye(p),range=g.max||(g.kind==='sniper'?220:95);
   const dir=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)];
-  let best=trace(a,dir,g.max||(g.kind==='sniper'?220:95)),hit=null,end=null,zone='body';
+  let best=trace(a,dir,range),hit=null,end=null,zone='body';
   for(const e of enemies) {
     if(!e.hp)continue;
     const rel=sub([e.x,0,e.z],a);
@@ -1212,9 +1210,9 @@ function playerShot(yaw,pitch) {
       hit=e;best=d;end=point;zone=y>=headMin?'head':y<.86?'limb':'body';
     }
   }
-  const line=shotLine(muzzle.b,end||add(a,mul(dir,best)));
-  if(!line.blocked&&hit)Object.assign(line,{hit,best,zone});
-  return line;
+  const off=1-p.ads,muzzle=add(a,[.22*off*cos(p.yaw),-.19*off,.22*off*sin(p.yaw)]);
+  const start=off&&trace(a,sub(muzzle,a),1)===1?muzzle:a;
+  return {a:start,b:end||add(a,mul(dir,best)),blocked:!hit&&best<range,hit,best,zone};
 }
 function bullet(yaw,pitch,blast) {
   const p=player,g=p.gun,line=playerShot(yaw,pitch);
@@ -1528,7 +1526,7 @@ function stepEnemy(bot,dt) {
     else{bot.cool=vet?rand(1.2,1.8):rand(2.3,3.2);bot.aim=0;}
   }
   bot.flash=.091;bot.firedAt=mission.time;
-  const from=eye(bot);from[1]-=.19;
+  const from=eye(bot);
   const to=chest(target);
   bot.cool*=1-.1*mission.level;
   const moving=target===player&&(abs(input.x)+abs(input.z)>.1||player.vel!==0);
@@ -1721,7 +1719,7 @@ function stepAlly(dt) {
   ally.lastShot=mission.time;
   ally.cool=mission.left<=2?3.65:5.85;
   ally.flash=.105;
-  const start=eye(ally);start[1]-=.19;
+  const start=eye(ally);
   const line=shotLine(start,chest(target));
   tracer(line,'ally');
   sound('sniper',distance(ally,player));
