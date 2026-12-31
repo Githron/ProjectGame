@@ -1,9 +1,9 @@
 'use strict';
-const blocks=[],towers=[],buildings=[];
+const blocks=[],towers=[],buildings=[],doors=[],lamps=[],upperFloors=[],grass=[],shopSigns=[];
 // © OpenStreetMap contributors (ODbL https://www.openstreetmap.org/copyright).
 // Plaza 1:1 east/south of 10.6693668, 122.9464208 rotated -22.5°; outer hubs compressed 1:3.
 const field={left:-112,right:108,top:-82,bottom:80};
-const cityBounds={left:-190,right:970,top:-435,bottom:235};
+const cityBounds={left:-480,right:970,top:-600,bottom:480};
 const plaza={x:8,z:2.6},gate={x:14,z:58.5},spawn={x:gate.x,z:78.5};
 const carSpawn={x:24,z:75.5,yaw:Math.PI/2};
 const districts=[
@@ -13,7 +13,12 @@ const districts=[
   {name:'San Sebastian Cathedral',label:'C',x:28.5,z:-129,r:42},
   {name:'Capitol Park & Lagoon · Lacson St',label:'L',x:169,z:-362,r:82},
   {name:'Old Bacolod City Hall',label:'H',x:-60,z:135,r:42},
-  {name:'Bacolod City Government Center',label:'NGC',x:880,z:134,r:84}
+  {name:'Bacolod City Government Center',label:'NGC',x:880,z:134,r:84},
+  {name:'Reclamation · SM City',label:'SM',x:-287,z:-48,r:115},
+  {name:'BREDCO waterfront',label:'B',x:-416,z:-175,r:88},
+  {name:'Libertad Market',label:'LM',x:37,z:383,r:96},
+  {name:'Lacson · North strip',label:'N',x:202,z:-511,r:82},
+  {name:'Upper East Avenue',label:'E',x:690,z:-113,r:105}
 ];
 const park=[[-91.4,58.2],[-69,-56.5],[87.2,-56.4],[86.5,53.1],[78,61.7],[75.3,62.6],[28.2,61.9]];
 const stage=[[4.4,6.4],[3,3.9],[3.2,.9],[5.5,-1.8],[8.5,-2.4],[11.7,-.8],[13.1,2.6],[12.2,5.6],[9.4,7.6],[6.7,7.6]];
@@ -36,7 +41,22 @@ const streets=[
   [[542.3,-133.5],[706.8,-123.6],[860.8,-126]], // Upper East Ave
   [[864.3,-333.8],[861.9,-175.5],[860.7,-120.1],[853.6,-7],[844.3,106.8],[844.6,120.6],[858.4,154.4],[875.9,192.5]], // Carlos Hilado Hwy
   [[845.3,101.9],[886,108.6],[928.2,115.6],[957.1,120.5]], // NGC north loop
-  [[858.4,154.4],[878.3,156.1],[910.9,162.1],[947.9,167.3]] // NGC south loop
+  [[858.4,154.4],[878.3,156.1],[910.9,162.1],[947.9,167.3]], // NGC south loop
+  // Compressed outer routes and connecting lanes, not surveyed footprints.
+  [[-135,-73],[-200,-73],[-345,-78],[-430,-90]],
+  [[-120,-189.7],[-210,-184],[-345,-184],[-434,-178]],
+  [[-434,-269],[-434,-178],[-430,-90],[-421,66],[-415,201]],
+  [[-210,-184],[-200,-73],[-201,64],[-205,200]],
+  [[-107.1,66.6],[-116,66],[-201,64],[-421,66]],
+  [[-15.3,197.3],[-25,320],[-38,464]],
+  [[203.5,198],[207,320],[210,465]],
+  [[-124,320],[-25,320],[207,320],[420,308]],
+  [[-135,437],[-36,437],[210,435],[420,420]],
+  [[198.8,-428],[196,-580]],[[85,-519],[197,-518],[307,-510]],
+  [[307,-510],[310,-391],[302.6,-48.4],[302.6,82.4],[296,315]],
+  [[493,-29.7],[537,-28],[542.3,-133.5],[545,-181]],
+  [[764,195],[875.9,192.5]],[[103.3,160],[104,218],[207,218]],
+  [[-205,200],[-15.3,197.3]],[[420,420],[420,308],[492,82.7],[493,-29.7]]
 ];
 const ash=0x3a4444,wood=0x81492f,iron=0x39474b,black=0x141c23;
 const limestone=0xf1e3c4,trimStone=0xb6a485,teal=0x215471,bronze=0xaf6529;
@@ -47,13 +67,20 @@ function random() {
 }
 function rand(a,b) {return mix(a,b,random());}
 function choose(list) {return list[Math.floor(list.length*random())];}
-function wall(x,z,w,l,h,color,y=0) {
+function wall(x,z,w,l,h,color,y=0,yaw=0) {
+  if(yaw){
+    const ux=cos(yaw),uz=sin(yaw),hw=w/2,hl=l/2;
+    const ex=abs(ux)*hw+abs(uz)*hl,ez=abs(uz)*hw+abs(ux)*hl;
+    blocks.push({x,z,w,l,h:h+y,y,x0:x-ex,x1:x+ex,z0:z-ez,z1:z+ez,yaw,ux,uz,hw,hl});
+    if(color)box(frame(world,x,0,z,yaw),0,y+h/2,0,w,h,l,color);
+    return;
+  }
   blocks.push({x,z,w,l,h:h+y,y,x0:x-w/2,x1:x+w/2,z0:z-l/2,z1:z+l/2});
   if(color)box(world,x,y+h/2,z,w,h,l,color);
 }
-function jeepney(x,z,color,turn=0) {
-  const t=frame(world,x,0,z,turn*Math.PI/2);
-  wall(x,z,turn?3:7,turn?7:3,2.68);
+function jeepney(x,z,color,turn=0,moving=false) {
+  const t=frame(world,x,0,z,moving?turn:turn*Math.PI/2);
+  if(!moving)wall(x,z,turn?3:7,turn?7:3,2.68);
   const chrome=0xb2c5c3;
   box(t,0,.94,0,7,1.14,2.94,color);
   box(t,-.62,1.94,0,5.76,1.02,2.86,0x223c48);
@@ -128,7 +155,7 @@ function entrance(){
   const {x,z}=gate,t=frame(world,x,0,z);
   for(const s of [-1,1]){
     for(const u of [2.35,4.9,7.45]){
-      wall(x+s*u,z,.78,.86,5.6,limestone);
+      wall(x+s*u,z,1.02,1.04,5.6,limestone);
       box(t,s*u,.6,0,1.02,1.2,1.04,trimStone);
       for(const y of [1.2,5.25,5.5])box(t,s*u,y,0,1.06,.17,1.09,limestone);
     }
@@ -170,6 +197,30 @@ function bannerLetters(){
       }
     }
   }
+  // Small hand-painted fascia signs: one quad per run, outside the combat loop.
+  ctx.font='16px Condensed, sans-serif';
+  for(const {t,text,width} of shopSigns){
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.fillText(text,0,15);
+    const w=Math.ceil(ctx.measureText(text).width)+1,scale=Math.min(.077,(width-.55)/w);
+    const alpha=ctx.getImageData(0,0,w,18).data;
+    const p=(x,y)=>point(t,(x-w/2)*scale,(8-y)*scale,.115);
+    for(let y=0;y<18;y++){
+      let start=-1;
+      for(let x=0;x<w;x++){
+        if(alpha[(y*w+x)*4+3]>88){if(start<0)start=x;}
+        else if(start>=0){
+          face(p(start,y),p(start,y+1),p(x,y+1),0x1fff0ce,p(x,y));
+          start=-1;
+        }
+      }
+    }
+  }
+}
+function shopSign(t,text,width){
+  box(t,0,0,0,width,1.49,.19,0x163743);
+  box(t,0,-.76,0,width,.09,.23,0xffb02a);
+  shopSigns.push({t,text:text.toUpperCase(),width});
 }
 function palm(x,y,z,h,inside=false) {
   const t=frame(world,x,y,z,random()*TAU);
@@ -195,9 +246,19 @@ function palm(x,y,z,h,inside=false) {
     }
   }
 }
-// Split at polygon vertices, then at tile boundaries. Both renderers see
-// the same concave edges without a texture, map service or stencil pass.
+function onGrass(p){
+  return grass.some(poly=>{
+    let inside=false;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      const [x,z]=poly[i],[u,v]=poly[j];
+      if((z>p.z)!==(v>p.z)&&p.x<(u-x)*(p.z-z)/(v-z)+x)inside=!inside;
+    }
+    return inside;
+  });
+}
+// Split at polygon vertices, then at tile boundaries.
 function surface(outline,y,color,checker=false){
+  if(color===0x718646)grass.push(outline);
   const rows=new Set(outline.map(p=>p[1]));
   if(checker)for(let i=-12;i<=20;i+=2)rows.add(i);
   const levels=[...rows].sort((a,b)=>a-b);
@@ -221,14 +282,14 @@ function surface(outline,y,color,checker=false){
   }
 }
 function paving(){
-  for(let x=-200;x<1060;x+=96)for(let z=-480;z<260;z+=96){
+  for(let x=cityBounds.left;x<cityBounds.right;x+=96)for(let z=cityBounds.top;z<cityBounds.bottom;z+=96){
     box(world,x+48,-.56,z+48,96,1,96,0xbaac95);
   }
   for(const [i,street] of streets.entries()){
     for(let j=1;j<street.length;j++){
       const [ax,az]=street[j-1],[bx,bz]=street[j];
       const total=hypot(bx-ax,bz-az),parts=Math.max(1,Math.ceil(total/52));
-      const width=i<4||i===9||i===10||i===13||i===14?13:8.5;
+    const width=i<4||i===9||i===10||i===13||i===14||i>=17?13:8.5;
       for(let k=0;k<parts;k++){
         const x=mix(ax,bx,k/parts),z=mix(az,bz,k/parts);
         const u=mix(ax,bx,(k+1)/parts),v=mix(az,bz,(k+1)/parts);
@@ -264,8 +325,7 @@ function bandstand(){
     const [u,v]=stage[i%stage.length];
     return [mix(x,u,r),y,mix(z,v,r)];
   };
-  wall(x,z,9.8,5,1.08);
-  wall(x,z,6.1,9.6,1.08);
+  for(const a of [0,Math.PI/4,Math.PI/2,-Math.PI/4])wall(x,z,8.8,5.2,1.08,null,0,a);
   wall(x,z,10,10,1.06,null,5.91);
   for(let i=0;i<stage.length;i++){
     const [u,,v]=corner(i,0,.92);
@@ -345,7 +405,7 @@ function cathedral(){
   for(const s of [-1,1]){
     beam(point(t,s*9,14,1.22),point(t,0,21,1.22),.43,.39,trimStone);
     for(const y of [1,6.6,13.9,18.5])box(t,s*9.4,y,3,6.9,.39,.8,trimStone);
-    wall(cx+9.4*s,z1,6.13,6.1,18.34,stonework);
+    wall(cx+9.4*s,z1,6.13,6.26,18.34,stonework);
     for(const u of [6.68,12.14])box(t,u*s,9,3.17,.52,18,.46,trimStone);
     for(const y of [0,15.21])opening(s*9.4,y,2.28,y?2:3.5,3.16);
     for(const r of [1.37,1.08])tube(point(t,s*9.4,10.6,3.1),point(t,s*9.4,10.6,3.4-r*.1),r,r,r>1.1?trimStone:black,16);
@@ -374,32 +434,12 @@ function cathedral(){
     lootSpots:[{x:cx,y:0,z:-154,kind:'medkit'}]
   });
 }
-// Street-facing edges of surrounding blocks; always emit solid colliders so none are ghost walls.
+// Keep the street edge. The mesh and solid shell share the same local axes.
 function frontage(x,z,u,v,depth,floors,color){
-  const length=hypot(u-x,v-z),t=frame(world,(x+u)/2,0,(z+v)/2,Math.atan2(v-z,u-x));
-  const h=floors*3.65+.6,n=Math.round(length/4),w=length/n;
-  const front=point(t,0,0,-depth/2);
-  box(t,0,h/2,-depth/2,length,h,depth,color);
-  const alongX=abs(u-x)>abs(v-z);
-  for(let i=0;i<n;i++){
-    const p=point(t,(i+.5)*w-length/2,0,-depth/2);
-    wall(p[0],p[2],alongX?w:depth,alongX?depth:w,h);
-  }
-  for(let j=0;j<floors;j++){
-    const y=j*3.65;
-    box(t,0,y+3.63,0,length+.14,.33,.72,limestone);
-    for(let i=0;i<n;i++){
-      const a=(i+.5)*w-length/2;
-      box(t,a,y+(j?1.92:1.51),.08,w*.77,j?1.72:3,.18,j?0x365163:0x243541);
-      if(!j){
-        const awning=choose([0xac3c23,teal,0x247764,0xe99823]);
-        box(t,a,3,.65,w-.08,.4,1.74,awning);
-        box(t,a,1.42,.18,.096,2.84,.08,trimStone);
-      }
-    }
-  }
-  box(t,0,h,.03,length+.28,.28,.86,trimStone);
-  if(floors>1)box(world,front[0],h+1,front[2],6,2,5,0x948675);
+  const length=hypot(u-x,v-z),yaw=Math.atan2(v-z,u-x);
+  const street=z>77?'Gonzaga':z<-70?'Rizal':x<0?'San Juan':'Gatuslao';
+  lowBlock((x+u)/2+sin(yaw)*depth/2,(z+v)/2-cos(yaw)*depth/2,length,depth,floors,color,
+    choose([0xac3c23,teal,0x247764,0xb86718]),street+' · '+choose(['Panaderya','Botika','Carinderia','Pasalubong']),yaw);
 }
 function wallSpan(x0,z0,x1,z1,y,h,thick,color,openings=[],trim=null){
   const alongX=abs(x1-x0)>=abs(z1-z0);
@@ -432,6 +472,17 @@ function wallSpan(x0,z0,x1,z1,y,h,thick,color,openings=[],trim=null){
 function registerBuilding(def){
   def.x0=def.x-def.w/2;def.x1=def.x+def.w/2;
   def.z0=def.z-def.l/2;def.z1=def.z+def.l/2;
+  for(const d of def.doors){
+    const side=d.yaw===undefined&&(d.x===def.x0||d.x===def.x1);
+    d.yaw??=side?Math.PI/2:0;
+    d.width??=def.id==='cathedral'?(side?4:d.z===def.z1?4.4:3.8):def.id==='plaza-commercial'&&d.z===def.z1?2.8:2.6;
+    d.height??=def.id==='cathedral'?(side?3.4:d.z===def.z1?4.5:3.8):2.45;
+    d.ux=cos(d.yaw);d.uz=sin(d.yaw);
+    wall(d.x,d.z,d.width,.22,d.height,null,0,d.yaw);
+    d.panel=blocks.pop();
+    doors.push(d);
+  }
+  if(def.slabs.length)upperFloors.push(def);
   buildings.push(def);
   return def;
 }
@@ -600,7 +651,7 @@ function buildShop(o){
   // Reusable low-poly enterable ground floor with front/back doors, shoot-through windows, and solid upper floors.
   const {id,name,x,z,w,l,h=3.6,floors=1,wallColor=0xeee3cd,trimColor=teal,awningColor=0xac3c23,floorColor=0xd3c7b0,doors=['n','s'],lootKind=null,kind='shop'}=o;
   const t=.38,x0=x-w/2,x1=x+w/2,z0=z-l/2,z1=z+l/2;
-  const dw=Math.min(3.2,Math.max(2.6,Math.min(w,l)*.24));
+  const dw=Math.min(3.8,Math.max(3.2,Math.min(w,l)*.3));
   const winOpen=(span,mid)=>span>7?[{a:mid-span*.32,b:mid-span*.16,bot:1.12,top:2.38},{a:mid+span*.16,b:mid+span*.32,bot:1.12,top:2.38}]:[];
   const sideOps=(side,span,mid)=>{
     const ops=doors.includes(side)?[{a:mid-dw/2,b:mid+dw/2,bot:0,top:2.55}]:[];
@@ -620,24 +671,49 @@ function buildShop(o){
     wall(cx,cz,Math.min(3.4,w*.2),1,1.02,0x79482e);
     box(world,cx,1.06,cz,Math.min(3.6,w*.22),.09,1.18,limestone);
     wall(x+w*.31,z+l*.24,Math.min(2.6,w*.16),.95,1.65,0x6e432c);
-  }
-  // Ceiling slab + optional solid upper floors.
-  wall(x,z,w+.6,l+.6,.28,trimColor,h-.28);
-  if(floors>1){
-    const uh=(floors-1)*3.4;
-    wall(x,z,w+.2,l+.2,uh,wallColor,h);
-    box(world,x,h+uh+.16,z,w+.8,.32,l+.8,trimStone);
-    for(let f=0;f<floors-1;f++){
-      box(world,x,h+f*3.4+1.8,z,w+.42,1.15,l+.42,0x2f4b5e);
+    for(let i=-2;i<=2;i++){
+      box(world,cx+i*.46,1.23,cz,.36,.3,.54,[0xb94922,0xe8ab32,0x428965,0xede5cc,0xb15931][i+2]);
+      box(world,x+w*.31+i*.43,1.84,z+l*.24,.37,.36,.6,i%2?0xdd9b2b:0x448a80);
     }
-  }else box(world,x,h+.08,z,w+.8,.18,l+.8,trimStone);
+  }
+  const slabs=[],ramps=[],roof=id==='gonzaga-hardware'||id==='bays-center';
+  const lootSpots=lootKind?[{x:x+w*.16,y:0,z:z-l*.12,kind:lootKind}]:[];
+  if(floors>1){
+    const a=x+.6,b=x1-1.75,c=z0+.5,d=c+2.2;
+    const deck=(x0,z0,x1,z1)=>{
+      slabs.push({x0,x1,z0,z1,y:h});
+      wall((x0+x1)/2,(z0+z1)/2,x1-x0,z1-z0,.22,0xb68b5a,h-.22);
+    };
+    deck(x0,d,x1,z1);deck(x0,z0,a,d);deck(b,z0,x1,d);
+    ramps.push({x0:a,x1:b,z0:c,z1:d,axis:'x',dir:1,y0:0,y1:h,
+      bottom:{x:a-1,y:0,z:(c+d)/2},top:{x:b+.85,y:h,z:(c+d)/2},landing:{x:b+.85,y:h,z:d+1}});
+    const n=Math.ceil(h/.3);
+    for(let i=0;i<n;i++){
+      const rise=h*(i+1)/n;
+      box(world,mix(a,b,(i+.5)/n),rise/2,(c+d)/2,(b-a)/n,rise,d-c,i%2?wood:0xb67c44);
+    }
+    for(const y of [0,h])wall((a+b)/2,d+.11,b-a,.22,1.04,trimColor,y);
+    beam([a,.95,d],[b,h+.95,d],.1,.1,iron);
+    for(const s of [-1,1]){
+      const height=roof?1.13:3.4,edge=s===1?z1-.19:z0+.19;
+      wallSpan(x0,edge,x1,edge,h,height,t,wallColor,roof?[]:winOpen(w,x),trimColor);
+      wall(x+s*(w/2-.19),z,t,l,height,wallColor,h);
+    }
+    if(!roof){
+      wall(x,z,w+.5,l+.5,.25,trimColor,h+3.4);
+      if(floors>2)wall(x,z,w,l,(floors-2)*3.4,wallColor,h+3.65);
+    }
+    wall(x-w*.28,z+1,3,.95,1.02,wood,h);
+    lootSpots.push({x:x-w*.29,z:z+3,y:h,kind:roof?'sniper':'medkit'});
+  }else wall(x,z,w+.6,l+.6,.28,trimColor,h-.28);
   if(doors.includes('n'))box(world,x,2.85,z0-.7,Math.min(w-1,9),.22,1.45,awningColor);
   if(doors.includes('s'))box(world,x,2.85,z1+.7,Math.min(w-1,9),.22,1.45,awningColor);
+  if(doors.includes('n')&&id!=='old-city-hall')shopSign(frame(world,x,3.82,z0-.39,Math.PI),name.replace('Bacolod ',''),Math.min(w-.8,11));
   const doorPts=doors.map(d=>d==='n'?{x,z:z0}:d==='s'?{x,z:z1}:d==='w'?{x:x0,z}:{x:x1,z});
+  for(const d of doorPts){d.width=dw;d.height=2.55;}
   registerBuilding({
-    id,name,kind,x,z,w,l,floors,floorHeight:h,slabs:[],ramps:[],
-    doors:doorPts,
-    lootSpots:lootKind?[{x:x+w*.16,y:0,z:z-l*.12,kind:lootKind}]:[]
+    id,name,kind,x,z,w,l,floors,floorHeight:h,slabs,ramps,roof,
+    doors:doorPts,lootSpots
   });
 }
 function city(){
@@ -645,14 +721,14 @@ function city(){
   // Rizal, Gatuslao, Gonzaga, San Juan (all frontages now carry solid collision).
   // South Gonzaga, BDO, Gonzaga Ancestral House, Central Market and Bays Center are replaced below with enterable buildings.
   for(const args of [
-    [-55.8,-82,-40.2,-81.6,16,2,0xe5bf90],[-35.1,-96,10.3,-89.6,46,2,0xe7d6b4],
+    [-55.8,-82,-40.2,-81.6,16,2,0xe5bf90],[-35.1,-96,6,-89.6,46,2,0xe7d6b4],
     [50.2,-81.2,91.1,-79.5,30,3,0x81baba],[105.5,-75.7,132,-74.9,53,1,0xf4bc79],
     [106.1,-37.1,105.7,-18.6,25,3,0xc7c2a8],
     [110,-6.7,109.9,11.1,26,5,0xc7ab8d],[108.4,13.2,107.8,33.2,53,4,0xc87856],
     [117.7,56.7,118,77.5,18,2,0xddd196],
     [-36.5,81,-103,78.5,34,4,0xf5d097],[-125.1,84,-181,81,61,3,0xb7c7bc],
     [-122.6,82,-114.9,49.8,20,2,0xb37048],[-112,43,-109.7,31,10,2,0xc99a76],
-    [-113,31,-110.5,0,16,3,0x9bb9ae],[-110,21,-103.2,6.6,8,1,0xe1a851],
+    [-118,28,-116,1,14,3,0x9bb9ae],[-110,21,-103.2,6.6,5,1,0xe1a851],
     [-108,-11,-105.3,-23.1,9,1,0xf6d3a3],
     [-100.2,-33.1,-93.2,-62.1,11,2,0xbe7854]
   ])frontage(...args);
@@ -671,57 +747,102 @@ function city(){
   // Bacolod Central Market & Lopue's Araneta (open Downtown anchors from OSM).
   buildShop({id:'central-market',name:'Bacolod Central Market',kind:'market',x:148,z:141,w:46,l:32,h:5.2,floors:1,wallColor:0xe0ad70,trimColor:0x247764,awningColor:0xac3c23,floorColor:0xc9bfb0,doors:['n','s','w','e'],lootKind:'grenade'});
   buildShop({id:'lopues-araneta',name:"Lopue's Araneta",kind:'landmark',x:14,z:178,w:42,l:22,h:4.2,floors:3,wallColor:0xe9e1cf,trimColor:0xac3c23,awningColor:0xe99823,doors:['n','w','e'],lootKind:'rifle'});
-  for(const z of [-72,-36,0,36]){
-    const h=rand(10,24);
-    wall(-166,z,24,26,h,choose([0xad8771,0x88939c,0xc5b09a]));
-  }
+  for(const z of [-97,-36,0,36])lowBlock(-166,z,24,26,3,choose([0xad8771,0x88939c,0xc5b09a]),teal,'Reclamation shops');
   // Handurawan, on the triangular island at the bend in Gatuslao.
   surface([[92,75],[97.4,70],[103.2,81.3]],.04,0x879744);
   wall(97.1,75.6,3,3,1.1,limestone);
   monument(97.1,75.6,1.1);
   wall(97.1,75.6,1.28,1.28,3.1,null,1.1);
 }
-function lowBlock(x,z,w,l,floors,color,accent=teal){
-  const h=floors*3.8+.8;
-  wall(x,z,w,l,h,color);
-  box(world,x,h+.2,z,w+.6,.4,l+.6,trimStone);
-  for(let f=0;f<floors;f++){
-    const y=f*3.8+2;
-    box(world,x,y,z,w+.2,1.1,l+.2,f?0x365163:0x243541);
+function lowBlock(x,z,w,l,floors,color,accent=teal,name='Bacolod shops',yaw=0,gap=0){
+  const t=frame(world,x,0,z,yaw),h=floors*3.8+.8;
+  const local=(u,v)=>{
+    const [x,,z]=point(t,u,0,v);
+    return {x,z};
+  };
+  function solid(u,v,width,depth,height,tint,y=0){
+    const p=local(u,v);
+    wall(p.x,p.z,width,depth,height,tint,y,yaw);
   }
-  box(world,x,3.2,z,w+.7,.38,l+.7,accent);
+  const entries=[],width=3.8;
+  box(t,0,.018,0,w,.04,l,0xd8c8ab);
+  for(const s of [-1,1]){
+    const v=s*(l/2-.18);
+    solid(s*(w/2-.18),0,.36,l,3.8,color);
+    for(const dir of [-1,1]){
+      const span=(w-width)/2-dir*gap,u=gap+dir*(width+span)/2;
+      solid(u,v,span,.36,3.8,color);
+      box(t,u,1.9,v+s*.2,span*.78,1.55,.1,0x304d5c);
+      box(t,u,1.06,v+s*.24,span*.81,.14,.2,limestone);
+    }
+    solid(gap,v,width,.36,1,color,2.8);
+    entries.push({...local(gap,s*l/2),yaw,width,height:2.8});
+    box(t,gap,3.1,s*(l/2+.55),Math.min(w,8),.24,1.6,accent);
+    box(t,gap,2.92,v,2.25,.12,.62,0x1ffdf9a);
+    for(const a of [-1,1])box(t,gap+a*2.02,1.4,v,.2,2.8,.5,accent);
+    if(l>7){
+      const u=s*w*.31,bay=Math.min(5,w*.23);
+      solid(u,s*l*.23,bay,1.05,1.05,wood);
+      box(t,u,1.08,s*l*.23,bay+.17,.13,1.2,limestone);
+      for(let j=-1;j<=1;j++)box(t,u+j*bay*.28,1.34,s*l*.23,bay*.2,.4,.56,[0xb74220,0xf5af27,0x368367][j+1]);
+    }
+  }
+  if(w>50)for(let u=-w/2+8;u<w/2;u+=12)if(abs(u)>4)for(const s of [-1,1]){
+    solid(u,s*l*.28,1,1,3.8,accent);
+    solid(u,s*l*.17,6,1.2,1.1,wood);
+  }
+  solid(0,0,w,l,h-3.8,color,3.8);
+  for(let f=1;f<floors;f++)box(t,0,f*3.8+2,0,w+.2,1.35,l+.2,0x365163);
+  box(t,0,h+.2,0,w+.6,.4,l+.6,trimStone);
+  box(t,0,3.8,0,w+.6,.26,l+.6,accent);
+  if(!['Bacolod shops','Lacson · Shops','Reclamation shops'].includes(name)&&!yaw){
+    const s=z<-70||z===-10||z===-60?1:-1;
+    shopSign(frame(t,0,4.43,s*(l/2+.46),s>0?0:Math.PI),name.replace(' · ','  '),Math.min(w-1,14));
+    if(w>=40)for(const sign of [-1,1]){
+      for(let u=7;u<w/2-3;u+=6){
+        const bay=sign*u;
+        box(t,bay,1.58,s*(l/2+.08),.35,3.16,.48,limestone);
+        box(t,bay,3.25,s*(l/2+.94),5.94,.28,2.05,accent);
+        for(let j=-2;j<=2;j++)box(t,bay+j*1.15,3.14,s*(l/2+1.94),.55,.36,.19,limestone);
+      }
+    }
+  }
+  registerBuilding({id:`block-${x.toFixed(0)}-${z.toFixed(0)}`,name,x,z,w,l,yaw,kind:'arcade',floors,floorHeight:3.8,
+    doors:entries,ramps:[],slabs:[],lootSpots:[{...local(w*.26,0),y:0,kind:choose(['rifle','shotgun','grenade','medkit'])}]});
 }
 function capitolHub(){
   // Capitol Park and Lagoon (OSM 317092395 / 54069480), clipped west of Lacson St.
   surface([[135,-388],[192,-388],[192,-335.5],[145.6,-345.3],[135.4,-355.4],[135,-368.7]],.018,0x718646);
   box(world,169,.18,-362.2,18.8,.5,33,trimStone);
   box(world,169,.32,-362.2,17.2,.3,31.2,0x22adc0);
-  wall(169,-362.2,18.6,32.8,.85);
+  wall(169,-362.2,18.8,33,.85);
   for(const z of [-381,-343.5]){
     wall(169,z,3.4,3.4,1.2,limestone);
     monument(169,z,1.2);
   }
   // Provincial Capitol of Occidental Negros (OSM 317092375) facing east across the lagoon.
-  wall(126,-361,11.5,35,12.5,limestone);
+  lowBlock(126,-361,35,11.5,3,limestone,teal,'Provincial Capitol',Math.PI/2,1.9);
   box(world,126,13.2,-361,12.4,1.5,35.8,0x236e8c);
-  box(world,126,1.1,-361,13.2,2.2,36.2,trimStone);
-  for(let z=-374;z<=-348;z+=4.3)barrel(world,132.1,6.5,z,.45,9.6,limestone,8);
+  for(let z=-374;z<=-348;z+=4.3){
+    wall(132.1,z,.9,.9,9.6);
+    barrel(world,132.1,6.5,z,.45,9.6,limestone,8);
+  }
   box(world,132.5,11.6,-361,1.6,.9,16,trimStone);
   face([133.2,12,-368.5],[133.2,12,-353.5],[133.2,14.8,-361],limestone,null,true);
   // Ayala Malls Capitol Central (OSM 53417515).
-  lowBlock(10,-360,144,40,3,0xe9e1cf,0x2e7f9c);
+  lowBlock(10,-360,144,40,3,0xe9e1cf,0x2e7f9c,'Ayala Malls Capitol Central');
   box(world,10,13.5,-360,110,2.2,26,0x8aa2ad);
   // Lacson St storefronts and palms along the east side of the strip.
   for(let z=-395;z<=125;z+=44){
     if(Math.abs(z+187)<22||Math.abs(z+55)<22||Math.abs(z-81)<22)continue;
-    lowBlock(228,z,20,26,2+(Math.abs(z)%3),choose([0xe5bf90,0x81baba,0xf4bc79,0xc9996a,0xe0af78]),choose([0xac3c23,teal,0x247764,0xe99823]));
+    lowBlock(228,z,26,20,2+(Math.abs(z)%3),choose([0xe5bf90,0x81baba,0xf4bc79,0xc9996a,0xe0af78]),choose([0xac3c23,teal,0x247764,0xe99823]),'Lacson · Shops',Math.PI/2);
     palm(211,0,z+14,9,true);
   }
 }
 function oldCityHallHub(){
   // Old Bacolod City Hall (OSM 159447283) south of Gonzaga St — enterable ground floor.
   buildShop({id:'old-city-hall',name:'Old Bacolod City Hall',kind:'landmark',x:-60,z:135,w:40,l:13,h:4.2,floors:2,wallColor:limestone,trimColor:teal,awningColor:0x215471,doors:['n','s'],lootKind:'shotgun'});
-  for(let x=-74;x<=-46;x+=7)box(world,x,5.5,128.3,.7,8,.6,trimStone);
+  for(const x of [-74,-67,-53,-46])wall(x,128.3,.7,.6,9.5,trimStone);
   box(world,-60,10.5,127.6,12,1.1,1.8,trimStone);
 }
 function ngcHub(){
@@ -733,17 +854,15 @@ function ngcHub(){
   for(const [w,l] of [[13.2,5.6],[10.4,10.4],[5.6,13.2]])wall(fx,fz,w,l,.85);
   barrel(world,fx,2.4,fz,.75,3.4,limestone,10);
   stone(world,fx,4.2,fz,1.3,.7,1.3,0xd6f6f7,8);
-  // Bacolod City Government Center facing west across the fountain.
-  const t=frame(world,909,0,136,-.16);
-  wall(909,136,16,38,15.5);
-  box(t,0,.8,0,22,1.6,40,trimStone);
-  box(t,0,7.5,0,15,12.2,37,0xf7f2e7);
-  for(const s of [-1,1]){
-    box(t,-2.8,7.2,s*12.5,10,11.6,10.5,0xf7f2e7);
-    const wp=point(t,-2.8,0,s*12.5);
-    wall(wp[0],wp[2],10.2,10.8,11.6);
+  // Bacolod City Government Center facing west across the fountain (exact OBBs matching -.16 rad).
+  const yaw=-.16,t=frame(world,909,0,136,yaw);
+  lowBlock(909,136,37,15,3,0xf7f2e7,trimStone,'Bacolod City Government Center',yaw+Math.PI/2,1.875);
+  box(t,0,13.2,0,15,1.4,37,0xf7f2e7);
+  for(let z=-15;z<=15;z+=3.75){
+    const cp=point(t,-8.1,0,z);
+    wall(cp[0],cp[2],.8,.8,11.2,null,0,yaw);
+    barrel(t,-8.1,6.8,z,.4,13.6,limestone,8);
   }
-  for(let z=-15;z<=15;z+=3.75)barrel(t,-8.1,7.5,z,.4,11.2,limestone,8);
   for(const y of [4.8,9.2,13.8])box(t,-7.8,y,0,2.2,.45,38,trimStone);
   box(t,0,14.8,0,16.5,2.2,39,0xf1e3c4);
   face(point(t,-8.4,15.9,-10),point(t,-8.4,15.9,10),point(t,-8.4,19.4,0),limestone,null,true);
@@ -758,12 +877,53 @@ function corridor(){
   ngcHub();
   // Lightweight boulevard blocks between the Plaza, Lacson, Burgos and Carlos Hilado.
   for(const [x,z,w,l,f] of [
-    [154,-115,32,26,3],[154,-255,34,30,2],[300,-125,44,28,2],[410,-120,42,26,3],
-    [320,25,38,32,2],[440,25,38,30,3],[550,25,36,28,2],[650,-60,44,28,2],
+    [154,-115,32,26,3],[154,-255,34,30,2],[355,-125,44,28,2],[410,-120,42,26,3],
+    [345,25,38,32,2],[440,25,38,30,3],[550,25,36,28,2],[650,-60,44,28,2],
     [760,-60,36,28,3],[790,50,28,26,2],[620,-240,42,28,2],[740,-240,40,28,3],
-    [340,-255,44,28,2],[480,-255,44,30,3],[310,145,42,26,2]
+    [353,-255,44,28,2],[480,-255,44,30,3],[350,145,42,26,2]
   ])lowBlock(x,z,w,l,f,choose([0xdccbb2,0xc5b09a,0x9fb2ba,0xe2c79d]));
   for(const [x,z] of [[152,-15],[270,-60],[410,-58],[360,96],[510,96],[280,-198],[460,-195],[640,-190],[832,-20],[830,75]])palm(x,0,z,9,true);
+  for(const [name,x,z,w,l,f,accent] of [
+    ['SM City · North wing',-286,-124,114,64,3,teal],['SM City · South wing',-289,-10,112,68,2,teal],
+    ['BREDCO · Terminal',-382,-225,64,42,2,0x267886],['Pier warehouse',-385,-130,47,37,1,0xbc5638],
+    ['Baywalk café',-382,9,32,26,1,0xd28d2e],['Reclamation market',-291,127,72,43,1,0x238269],
+    ['Libertad Public Market',42,373,88,62,2,0x268369],['Libertad · Bakery',-74,363,46,30,2,0xb44826],
+    ['Libertad · Pharmacy',149,374,63,48,2,teal],['Araneta · Inn',-80,260,46,34,3,0xd68a22],
+    ['South terminal',103,266,72,38,1,0x24827d],['Lacson · Pasalubong',144,-469,44,31,2,0xae4626],
+    ['North arcade',253,-559,64,27,3,teal],['North café',247,-459,42,33,2,0xd48a24],
+    ['Upper East · Hall',690,-24,26,32,2,teal],['Upper East · Shops',766,-151,64,25,2,0xb44b28]
+  ])lowBlock(x,z,w,l,f,choose([0xe5bf90,0x81baba,0xe9e1cf]),accent,name);
+  for(let z=-620;z<520;z+=64){
+    box(world,-561,-.33,z,162,.28,66,0x287e93);
+    wall(-478,z,.6,64,.74,trimStone);
+    box(world,-468,0,z,19,.08,64,0xd4c0a1);
+    for(let j=-2;j<=2;j++){
+      box(world,-504-j*6,-.16,z+j*9,1,.03,8,0x7fbfbf);
+      box(world,-467,.05,z+j*10,19,.035,.18,trimStone);
+    }
+    for(const x of [-462,-405])if(!buildings.some(b=>abs(x-b.x)<b.w/2+2&&abs(z+4-b.z)<b.l/2+2))palm(x,0,z+4,9,true);
+  }
+  for(const [z,color] of [[-139,0x953322],[-193,0x135776],[28,0xd29024]]){
+    box(world,-502,.85,z,9,2.4,33,color);
+    box(world,-502,2.1,z,9.3,.33,33.5,limestone);
+    box(world,-502,4,z-4,7,3.8,17,limestone);
+    box(world,-502,5.3,z-4,7.2,.85,17.2,teal);
+    box(world,-502,6,z-4,7.5,.2,18,limestone);
+    barrel(world,-502,7,z,.18,5,iron);
+    for(const a of [-1,1])beam([-502,8,z],[-502+a*3,6,z-5],.12,.12,iron);
+  }
+  for(const [x,z] of [[-326,-58],[-247,-58],[-331,-87],[-242,-87],[-211,81],[-417,-151],
+    [-419,-193],[8,333],[76,333],[5,414],[80,414],[134,337],[185,337],[296,-330],[215,251]]){
+    palm(x,0,z,8,true);
+    wall(x,z,2.4,2.4,.54,trimStone);box(world,x,.57,z,2,.08,2,0x67803b);
+  }
+  for(const [x,z] of [[18,82],[-25,63],[47,81],[-95,52],[12,112],[96,140],[148,119],[-55,120],
+    [210,-214],[210,-335],[144,-335],[-283,-63],[42,330],[-402,-197],[208,-490],[876,116]]){
+    lamps.push({x,z});
+    wall(x,z,.2,.2,5,iron);
+    box(world,x,5,z,.8,.28,.8,0x1ffe3ab);
+    box(world,x,5.2,z,1,.13,1,teal);
+  }
 }
 function tree(x,z){
   const h=rand(6.2,10.1);
@@ -794,6 +954,7 @@ function gardens(){
   }
   for(const [x,z] of [[-45,13],[-33,-8],[-16,16],[25,18],[46,-6],[53,14],[32,-13],[-21,-12],
     [-62,55],[-42,56],[0,59],[28,58],[55,58],[81,43],[82,-13],[-11,-52],[22,-52],[-63,-50]]){
+    lamps.push({x,z});
     wall(x,z,.21,.21,4.48,iron);
     barrel(world,x,.52,z,.22,1.05,iron,6);
     stone(world,x,4.62,z,.33,.43,.33,0x1ffe097,6);

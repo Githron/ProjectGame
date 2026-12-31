@@ -9,7 +9,7 @@ function softwareRenderer(land) {
   sky.drawImage(image,0,0);
   const skyPixels=new Uint32Array(sky.getImageData(0,0,sw,sh).data.buffer);
   const latitude=Float32Array.from({length:4097},(_,i)=>Math.atan(i/2048-1)*sh/1.18);
-  let w,h,rgba,pixels,depth,cam,fx,fy,lightPass=false,hands=false;
+  let w,h,rgba,pixels,depth,cam,fx,fy,lightPass=false,hands=false,night=false;
   const mapSize=1152;
   const lightX=unit(cross([0,1,0],sun)),lightY=cross(sun,lightX);
   // shortcut: static software shadow map covers the Plaza; rebake per district when full-city combat is added.
@@ -69,12 +69,15 @@ function softwareRenderer(land) {
     const m=(d-x)/(e-y),m1=(a-x)/(b-y),m2=(d-a)/(e-b);
     let bright=0,dim=0;
     if(!lightPass) {
-      const fog=clamp((3/(z+c+f)-6)/225,0,.82);
+      const fog=clamp((3/(z+c+f)-6)/(night?105:225),0,.82);
       const direct=Math.max(0,k);
       const ar=r*159+7,ag=g*166+8,ab=l*197+10;
       let rr=ar+direct*(r*188+36),gg=ag+direct*(g*147+22),bb=ab+direct*(l*86+8);
       if(k>2){rr=r*255;gg=g*255;bb=l*255;}
-      bright=0xff000000|Math.min(255,mix(rr,230,fog))|Math.min(255,mix(gg,203,fog))<<8|Math.min(255,mix(bb,175,fog))<<16;
+      if(night){
+        rr=mix(rr,30,fog);gg=mix(gg,47,fog);bb=mix(bb,72,fog);
+        bright=0xff000000|Math.min(255,rr)|Math.min(255,gg)<<8|Math.min(255,bb)<<16;
+      }else bright=0xff000000|Math.min(255,mix(rr,230,fog))|Math.min(255,mix(gg,203,fog))<<8|Math.min(255,mix(bb,175,fog))<<16;
       dim=0xff000000|mix(ar,230,fog)|mix(ag,203,fog)<<8|mix(ab,175,fog)<<16;
     }
     for(let v=top;v<bottom;v++){
@@ -91,7 +94,7 @@ function softwareRenderer(land) {
         depth[idx]=inv;
         if(lightPass)continue;
         let col=bright;
-        if(!hands&&k>0&&k<2){
+        if(!night&&!hands&&k>0&&k<2){
           const i=u+.5-halfW,dd=1/inv;
           const ax=ox+(rx+i*sx)*dd,ay=oy+(ry+i*sy)*dd;
           if(ax>=0&&ax<mapSize&&ay>=0&&ay<mapSize&&shadows[(ay|0)*mapSize+(ax|0)]>oz+(rz+i*sz)*dd+.21)col=dim;
@@ -130,7 +133,7 @@ function softwareRenderer(land) {
   function drawTerrain(){
     const dx=hypot(1,viewX),dy=hypot(1,viewY);
     for(const {i,end,center,radius} of groups){
-      if(hypot(center[0]-cam[0][0],center[2]-cam[0][2])-radius>225)continue;
+      if(hypot(center[0]-cam[0][0],center[2]-cam[0][2])-radius>(night?125:225))continue;
       const v=sub(center,cam[0]),z=-dot(v,cam[3]);
       if(z+radius<near||abs(dot(v,cam[1]))*viewX>z+radius*dx||abs(dot(v,cam[2]))*viewY>z+radius*dy)continue;
       draw(land,i,end);
@@ -149,6 +152,32 @@ function softwareRenderer(land) {
         if(depth[idx])continue;
         const t=clamp(middle-latitude[Math.round(2048+(h/2-v)*k)]|0,0,sh-1);
         pixels[idx]=skyPixels[t*sw+s];
+      }
+    }
+  }
+  // Shade only visible pixels, with lamp pools projected back onto world geometry.
+  function lightStreet(){
+    const lamps=nearbyLights(cam),[o,right,up,back]=cam;
+    for(let v=0;v<h;v++){
+      const y=(h/2-v)/fy,ax=o[0],az=o[2],rx=y*up[0]-back[0],rz=y*up[2]-back[2];
+      for(let u=0,i=v*w;u<w;u++,i++){
+        const c=pixels[i],r=c&255,g=c>>8&255,b=c>>16&255;
+        if(!depth[i]){
+          pixels[i]=0xff000000|(r*.08+4)|(g*.14+7)<<8|(b*.25+18)<<16;
+          continue;
+        }
+        const d=1/depth[i],x=(u-w/2)/fx;
+        const beam=Math.max(0,Math.min(1,(.16-x*x-y*y)*8))*Math.max(0,1-d/38);
+        let pool=0;
+        if(d<45){
+          const px=ax+(rx+x*right[0])*d,pz=az+(rz+x*right[2])*d;
+          for(let j=0;j<12;j+=3){
+            const dx=px-lamps[j],dz=pz-lamps[j+1];
+            pool+=lamps[j+2]*Math.max(0,1-(dx*dx+dz*dz)*.01);
+          }
+        }
+        pixels[i]=0xff000000|Math.min(255,6+r*(.28+beam*.78+pool*.68))|
+          Math.min(255,10+g*(.39+beam*.66+pool*.47))<<8|Math.min(255,18+b*(.58+beam*.42+pool*.12))<<16;
       }
     }
   }
@@ -171,7 +200,8 @@ function softwareRenderer(land) {
     viewY=1/Math.tan(fov/2);viewX=viewY*h/w;
     fx=fy=viewY*h*.5;
     // Reuse terrain and its depth while stationary, even as actors move.
-    const pose=`${view},${fov}`;
+    night=nightScene();
+    const pose=`${view},${fov},${night}`;
     if(still!==pose){
       shadowView();depth.fill(0);
       drawTerrain();skybox();
@@ -181,6 +211,7 @@ function softwareRenderer(land) {
       pixels.set(background);depth.set(distances);
     }
     draw(actors);
+    if(night)lightStreet();
     if(gun){
       cam=world;hands=true;fx=fy=.815*h;
       depth.fill(0);draw(gun);

@@ -97,6 +97,18 @@ function mesh() {
 let canvas=$('scene');
 const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
 let camera,viewX,viewY;
+const nightScene=()=>mission?.mode==='zombies'&&(screenName==='play'||screenName==='defeat');
+function nearbyLights(cam){
+  const lights=lamps.filter(l=>hypot(l.x-cam[0][0],l.z-cam[0][2])<55);
+  lights.sort((a,b)=>distance(a,player)-distance(b,player));
+  const data=new Float32Array(12);
+  for(let i=0;i<Math.min(4,lights.length);i++){
+    const l=lights[i];
+    data[i*3]=l.x;data[i*3+1]=l.z;
+    data[i*3+2]=!reduced&&sin(mission.time*3+l.z)>.964?.48:1;
+  }
+  return data;
+}
 function project(p) {
   const d=sub(p,camera[0]),depth=-dot(d,camera[3]);
   if(depth<.1)return null;
@@ -153,6 +165,8 @@ function renderer(land) {
     in vec3 shadePos;
     uniform highp sampler2DShadow shadows;
     uniform float weapon;
+    uniform float night;
+    uniform vec3 lamps[4];
     out vec4 pixel;
     float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
     void main(){
@@ -170,6 +184,19 @@ function renderer(land) {
       }
       float fog=smoothstep(10.,225.,length(local))*.80;
       result=mix(result,vec3(.88,.78,.70),fog);
+      if(night>.5){
+        float range=length(local);
+        float cone=1.-smoothstep(.11,.41,length(local.xy)/max(.1,-local.z));
+        float beam=weapon>.5?.55:cone*(1.-smoothstep(4.,38.,range));
+        float pool=0.;
+        for(int i=0;i<4;i++){
+          vec2 delta=wp.xz-lamps[i].xy;
+          pool+=lamps[i].z*max(0.,1.-dot(delta,delta)/100.)*max(0.,1.-abs(wp.y-1.)*.2);
+        }
+        result=color*(vec3(.29,.4,.59)+vec3(.96,.88,.69)*beam+vec3(.99,.64,.21)*pool)+vec3(.026,.04,.075);
+        if(col.w>2.)result=color;
+        result=mix(result,vec3(.055,.11,.19),smoothstep(16.,118.,range));
+      }
       pixel=vec4(result,1.);
     }
   `);
@@ -183,11 +210,13 @@ function renderer(land) {
   `,`
     in vec3 ray;
     uniform sampler2D pano;
+    uniform float night;
     out vec4 pixel;
     void main(){
       vec3 d=normalize(ray);
       vec2 uv=vec2(.5+atan(d.x,-d.z)/6.283185,(.93-asin(d.y))/1.18);
       pixel=texture(pano,uv);
+      if(night>.5)pixel.rgb=pixel.rgb*vec3(.075,.125,.24)+vec3(.015,.03,.07);
     }
   `);
   function uniforms(p,keys) {
@@ -196,8 +225,8 @@ function renderer(land) {
     gl.uniformMatrix3fv(gl.getUniformLocation(p,'light'),false,[...shadowX,...shadowY,...sun]);
   }
   uniforms(shadow,['shadowCenter']);
-  uniforms(sky,['basis','lens']);
-  uniforms(scene,['basis','lens','eye','weapon','shadowCenter']);
+  uniforms(sky,['basis','lens','night']);
+  uniforms(scene,['basis','lens','eye','weapon','shadowCenter','night','lamps[0]']);
   gl.uniform1i(gl.getUniformLocation(scene,'shadows'),1);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
@@ -262,6 +291,7 @@ function renderer(land) {
   gl.depthFunc(gl.LEQUAL);
   return function paint(cam,fov,actors,gun) {
     camera=cam;
+    const night=nightScene();
     viewY=1/Math.tan(fov/2);
     viewX=viewY*canvas.height/canvas.width;
     const scx=Math.round(cam[0][0]/2)*2,scz=Math.round(cam[0][2]/2)*2;
@@ -274,18 +304,21 @@ function renderer(land) {
     gl.uniform3f(shadow.shadowCenter,scx,0,scz);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(1.3,2);
-    drawChunks(scx,scz,120);draw(moving,actors.length);
+    if(!night){drawChunks(scx,scz,120);draw(moving,actors.length);}
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     setView(sky,cam,viewX,viewY);
+    gl.uniform1f(sky.night,night?1:0);
     gl.drawArrays(gl.TRIANGLES,0,3);
     setView(scene,cam,viewX,viewY);
+    gl.uniform1f(scene.night,night?1:0);
+    if(night)gl.uniform3fv(scene['lamps[0]'],nearbyLights(cam));
     gl.uniform3f(scene.shadowCenter,scx,0,scz);
     gl.uniform3fv(scene.eye,cam[0]);
     gl.uniform1f(scene.weapon,0);
-    drawChunks(cam[0][0],cam[0][2],240);draw(moving,actors.length);
+    drawChunks(cam[0][0],cam[0][2],night?125:240);draw(moving,actors.length);
     if(gun) {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       setView(scene,world,1.63*canvas.height/canvas.width,1.63);

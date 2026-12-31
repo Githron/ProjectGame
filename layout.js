@@ -287,7 +287,7 @@ const hudLayout=(()=>{
     $('frags').textContent='2';
     $('kits').textContent='1';
     $('toast').textContent='Shotgun equipped';
-    $('radio').lastChild.textContent=lines.guard[1];
+    $('radio').lastChild.textContent=lines.guard[0][1];
     for(const id of ids){
       const el=$(id);
       el.setAttribute('aria-label',id==='sprint'?'Sprint, adjust distance with up and down arrows':`${names[id]} ${el.innerText||''}, move with arrow keys`);

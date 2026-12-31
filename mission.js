@@ -24,24 +24,34 @@ const lootName=kind=>kind==='medkit'?'Medkit':kind==='grenade'?'Grenades':stats[
 const landingSites=[{x:16,z:21},{x:-42,z:3},{x:63,z:-1}];
 // Tagalog radio.mp3 sprite: speaker, subtitle, start and length in seconds.
 const lines={
-  ready:['Wella','Tara, par!',.150,1.373],
-  contact:['Scout','Nakita ko sila!',1.723,1.252],
-  rescue:['Ron','Wella, tago! Papunta na ’ko!',3.175,2.960],
-  thanks:['Wella','Salamat, par!',6.335,1.627],
-  loading:['Wella','Bantay muna, magkakarga ako!',8.162,2.576],
-  sniper:['Ron','May sniper sa tore!',10.937,1.610],
-  flank:['Scout','Ikutan natin sila!',12.748,1.452],
-  cover:['Scout','Tago muna!',14.400,1.053],
-  drop:['Ron','Suplay sa pulang usok!',15.653,1.592],
-  loot:['Wella','Nakuha ko na ang sniper!',17.445,1.809],
-  help:['Wella','Ron, tulong!',19.454,1.611],
-  hit:['Wella','Tinamaan ako!',21.265,1.168],
-  hold:['Ron','Kapit lang, par!',22.633,1.635],
-  guard:['Ron','Sagot kita, par!',24.468,1.846],
-  close:['Ron','Dito ka lang sa tabi ko, par.',26.514,2.298],
-  last:['Ron','Isa na lang, par!',29.013,1.633]
+  ready:[["Wella","Tara, par!",0.15,0.864],["Wella","O, tara na!",1.214,0.848],["Wella","Handa ka na, par?",2.263,1.029]],
+  contact:[["Scout","Ayun sila!",3.492,0.687],["Scout","May kalaban!",4.378,0.686],["Scout","Nakita ko na sila!",5.264,0.936]],
+  rescue:[["Ron","Yuko, Wella! Ako na!",6.4,2.315],["Ron","Wella, dito na ’ko!",8.915,1.082],["Ron","Wella! Sa likod ko!",10.196,2.042]],
+  thanks:[["Wella","Salamat, par.",12.439,1.071],["Wella","Ayos, salamat!",13.709,1.018],["Wella","Buti dumating ka!",14.927,1.123]],
+  loading:[["Wella","Ikaw muna!",16.251,0.759],["Wella","Bantay, par!",17.21,0.823],["Wella","Sandali!",18.232,0.596]],
+  sniper:[["Ron","Par, sa tore!",19.029,0.882],["Ron","May sniper sa tore!",20.11,0.987]],
+  flank:[["Scout","Umiikot sila!",21.298,0.799],["Scout","Ingat, may paparating!",22.297,1.145]],
+  cover:[["Scout","Tago muna!",23.642,0.67],["Scout","Dapa!",24.512,0.472],["Scout","Yuko!",25.184,0.449]],
+  drop:[["Ron","Doon sa pulang usok!",25.833,1.138],["Ron","Par, may suplay tayo!",27.171,1.104]],
+  loot:[["Wella","Nakuha ko na!",28.475,0.987],["Wella","Ayos! May bala na!",29.662,2.145]],
+  help:[["Wella","Ron, tulong!",32.007,1.078],["Wella","Par, tulong naman!",33.285,1.098],["Wella","Ron! Dali!",34.582,1.816]],
+  hit:[["Wella","Aray!",36.598,0.576],["Wella","Teka, tinamaan ako!",37.374,1.305],["Wella","Aray, par!",38.879,0.893]],
+  hold:[["Ron","Kapit lang, par!",39.972,0.911],["Ron","Hinga muna, par.",41.083,1.021]],
+  guard:[["Ron","Sagot kita, par!",42.304,1.052],["Ron","Sige, ako muna.",43.556,1.127]],
+  close:[["Ron","Dito ka lang.",44.883,0.75],["Ron","Tabi ka sa ’kin, par.",45.832,1.101]],
+  last:[["Ron","Isa na lang, par!",47.133,0.995],["Ron","O, isa na lang!",48.328,0.942]],
+  behind:[["Ron","Par, sa likod mo!",49.47,1.01],["Ron","Likod, Wella!",50.681,0.869],["Ron","Lumingon ka, par!",51.75,1.045]],
+  horde:[["Wella","Ang dami nila!",52.995,0.933],["Wella","Heto na naman sila!",54.128,1.115],["Wella","Par, takbo!",55.442,0.933]],
+  saved:[["Ron","Ligtas na siya!",56.576,0.834],["Ron","Ayos! Ligtas na.",57.609,1.995],["Ron","Ligtas na, par.",59.805,1.034]],
+  shop:[["Tindera","Suki, bili na!",61.039,1.146],["Tindera","Ano sa ’yo, suki?",62.385,1.155],["Tindera","Sariwa pa ’yan!",63.74,1.009]],
+  reply:[["Mamimili","Magkano po?",64.949,0.774],["Mamimili","Dalawa po.",65.923,0.692],["Mamimili","Ito na lang po.",66.815,0.81]],
+  photo:[["Bisita","Dito, kuha tayo!",67.825,1.307],["Bisita","Ang ganda naman dito!",69.332,1.111]],
+  panic:[["Sibilyan","Takbo!",70.643,0.474],["Sibilyan","May putukan!",71.317,0.742],["Sibilyan","Tulong!",72.259,0.512]]
 };
 const input={x:0,z:0,shoot:false,aim:false,lean:0,preview:false,sprint:false,cameraSpeed:1,aimSpeed:1};
+let gameMode='campaign',difficulty='normal';
+const navBounds=cityBounds;
+const inNav=p=>p.x>=navBounds.left&&p.x<=navBounds.right&&p.z>=navBounds.top&&p.z<=navBounds.bottom;
 let player,romelo,enemies,actors,shots,fragments,mission;
 function actor(role,x,z,hp) {
   return {role,x,z,y:0,yaw:0,hp,maxHP:hp,stride:0,phase:0,cool:0,flash:0,hurt:0,death:0,route:[],plan:0};
@@ -67,7 +77,7 @@ function stepPets(dt){
       p.x=mission.car.x;p.z=mission.car.z;p.y=0;p.ox=o.x;p.oz=o.z;p.target=null;p.stride=0;
       continue;
     }
-    const free=o&&!inField(o);
+    const free=o&&!inNav(o);
     if(o){
       if(hypot(o.x-p.ox,o.z-p.oz)>.48||abs((o.y||0)-(p.oy||0))>.6){
         p.ox=o.x;p.oz=o.z;p.oy=o.y||0;
@@ -76,7 +86,7 @@ function stepPets(dt){
         const x=o.x+side*cos(o.yaw)+lead*sin(o.yaw),z=o.z+side*sin(o.yaw)-lead*cos(o.yaw);
         const y=o.y||0;
         p.target=(o.deck||o.climbing)?.ladder||
-          ((free?clearCity(x,z,.6,y):clearSpace(x,z,.6,y))&&openGround(o,{x,z,y})?{x,z,y}:o);
+          ((free?clearCity(x,z,.6,y):clearNav(x,z,.6,y))&&openGround(o,{x,z,y})?{x,z,y}:o);
       }
     }else if(!p.target&&(p.wait-=dt)<=0){
       const route=walks[p.kind],[x,z]=route[p.stop++%route.length];
@@ -104,7 +114,243 @@ function stepPets(dt){
     }else approach(p,t,speed,dt);
   }
 }
-function begin() {
+const civShirts=[0x3e7fb5,0xe36d4f,0xf2c86b,0x529e6e,0xd65a8a,0xece5d8,0x7c62b5];
+const civPants=[0x263242,0x4d4338,0x2f4858,0x3b3536];
+const civSkins=[0xc28562,0xad6d4a,0xd19c77];
+const civHairs=[0x1b171b,0x2f211c];
+const civBags=[0xd9483b,0x2a8c7b,0xf0b83a,0x3d6aa3,0xe87b48];
+function makeCivilians(){
+  const defs=[
+    // Window shoppers pausing toward store facades.
+    ['shop',[[33,83.5,Math.PI],[38,92,-1.15],[42,83.5,Math.PI],[61,83.5,Math.PI],[67,83.5,Math.PI]]],
+    ['shop',[[59,68.5,0],[65,62,-1.57],[69,68.5,0],[46,83.5,Math.PI]]],
+    ['shop',[[10,83.5,Math.PI],[14,92,-1.4],[19,83.5,Math.PI],[34,83.5,Math.PI],[21,100.5,0]]],
+    ['shop',[[-29,80.5,Math.PI],[-26,89,-1.5],[-14.5,88,-Math.PI/2],[-26,97.5,0]]],
+    ['shop',[[-5,-10,0],[-2,-19,-1.4],[3,-10,0],[-12,-18,Math.PI/2]]],
+    ['shop',[[-117,-20,-Math.PI/2],[-117,-29,-Math.PI/2],[-117,-34,-Math.PI/2]]],
+    // Sidewalk & arcade travelers.
+    ['travel',[[-40,67],[14,67],[64,67],[95,67],[95,30],[95,-20]]],
+    ['travel',[[14,82],[14,92],[14,104],[-9,108],[-9,145],[14,162]]],
+    ['travel',[[-9,82],[-9,120],[-9,156],[-35,123],[-60,123]]],
+    ['travel',[[122,121],[148,121],[148,141],[148,159],[174,141]]],
+    ['travel',[[-62,-68],[0,-68],[50,-68],[95,-68],[95,-25]]],
+    ['travel',[[-94,45],[-90,10],[-84,-30],[-78,-66],[-40,-64]]],
+    // Plaza, Cathedral & Downtown sightseers.
+    ['sightsee',[[-15,30,Math.PI/2],[-23,23,Math.PI],[-31,31,-Math.PI/2],[-23,40,0]]],
+    ['sightsee',[[35,34,Math.PI/2],[43,27,Math.PI],[51,35,-Math.PI/2],[43,43,0]]],
+    ['sightsee',[[24,-80,0],[32,-80,0],[28.5,-85,0],[35,-76,-Math.PI/4]]],
+    ['sightsee',[[0,6,Math.PI/2],[8,11,0],[16,4,-Math.PI/2],[8,-6,Math.PI]]],
+    ['vendor',[[33.5,90.5,2],[33.5,91.3,2]]],
+    ['vendor',[[10,90.5,2],[10,91.3,2]]],
+    ['sightsee',[[36,34,-Math.PI/2],[44,27,-2],[52,35,-1.5],[44,43,0]]],
+    ['travel',[[15.5,82],[15.5,92],[15.5,104],[-7,108],[-7,145],[15.5,162]]],
+    ['shop',[[-285,-62,0],[-286,-115,-1.2],[-287,-62,Math.PI],[-289,-18,1.2]]],
+    ['shop',[[36,334,Math.PI],[42,375,-1.3],[42,406,0],[72,410,0]]],
+    ['sightsee',[[155,-340,0],[151,-360,1.57],[165,-387,Math.PI],[185,-356,-1.57]]],
+    ['sightsee',[[855,129,1.57],[879,136,-1.57],[867,147,0],[861,120,2.2]]]
+  ];
+  return defs.map(([kind,route],i)=>{
+    const [x,z,faceYaw]=route[0];
+    return {
+      id:i,kind,x,z,y:0,yaw:faceYaw??0,stops:route.map(([x,z,face])=>({x,z,face})),stop:1,
+      plan:0,route:[],stall:0,
+      wait:kind==='travel'?0:1.2+(i%3)*.9,phase:i*.7,stride:0,panic:0,fx:x,fz:z,
+      speed:kind==='travel'?1.95:1.45,
+      shirt:civShirts[i%civShirts.length],pants:civPants[i%civPants.length],
+      skin:civSkins[i%civSkins.length],hair:civHairs[i%civHairs.length],bag:civBags[i%civBags.length]
+    };
+  });
+}
+function alertCivilians(origin,radius=38){
+  if(!mission?.civilians)return;
+  for(const c of mission.civilians){
+    if(distance(c,origin)<=radius){
+      if(!c.panic){
+        c.flee=1.15;c.plan=0;c.shelter=null;
+        if(distance(c,player)<10&&mission.time>(mission.panicCall||0)){
+          radio('panic');mission.panicCall=mission.time+18;
+        }
+      }
+      c.panic=Math.max(c.panic,7+Math.random()*4);
+      c.fx=origin.x;c.fz=origin.z;c.wait=0;
+    }
+  }
+}
+function findShelter(c){
+  let best=56,target;
+  for(const b of buildings){
+    if(inside(b,c.x,c.z))return {x:c.x,z:c.z};
+    for(const d of b.doors){
+      const dist=distance(c,d);
+      if(d.hp||dist>=best)continue;
+      const sign=Math.sign((b.z-d.z)*d.ux-(b.x-d.x)*d.uz);
+      const x=d.x-sign*d.uz*1.9,z=d.z+sign*d.ux*1.9;
+      if(clearCity(x,z,.5)){best=dist;target={x,z};}
+    }
+  }
+  return target;
+}
+function stepCivilians(dt){
+  for(const c of mission.civilians||[]){
+    if(c.panic>0){
+      c.panic=Math.max(0,c.panic-dt);
+      c.flee-=dt;
+      if(c.flee<=0&&c.shelter===null)c.shelter=findShelter(c);
+      if(!c.panic){
+        c.wait=1+Math.random();c.plan=0;c.stride=0;c.stall=0;
+        continue;
+      }
+      if(c.shelter){
+        if(distance(c,c.shelter)>.6)approach(c,c.shelter,5.2,dt);
+        else c.stride=0;
+        continue;
+      }
+      const base=angleTo({x:c.fx,z:c.fz},c);
+      const speed=5.2*dt;
+      let moved=0;
+      for(const off of [0,1.25,-1.25,2.4]){
+        const a=base+off,dx=sin(a)*speed,dz=-cos(a)*speed;
+        const ax=c.x,az=c.z;
+        if(clearCity(c.x+dx,c.z,.39,c.y)&&!trafficHit(c.x+dx,c.z,.4))c.x+=dx;
+        if(clearCity(c.x,c.z+dz,.39,c.y)&&!trafficHit(c.x,c.z+dz,.4))c.z+=dz;
+        moved=hypot(c.x-ax,c.z-az);
+        if(moved>.005){c.yaw+=wrapAngle(a-c.yaw)*Math.min(1,dt*12);break;}
+      }
+      c.phase+=moved*3.2;c.stride=mix(c.stride,moved>.001?1:0,.3);
+      continue;
+    }
+    if(c.wait>0){
+      c.wait-=dt;
+      c.stride=Math.max(0,c.stride-dt*5);
+      const look=c.stops[(c.stop-1+c.stops.length)%c.stops.length].face;
+      if(look!==undefined)c.yaw+=wrapAngle(look-c.yaw)*Math.min(1,dt*5);
+      continue;
+    }
+    const t=c.stops[c.stop],d=distance(c,t);
+    if(d<.55||c.stall>3){
+      c.stop=(c.stop+1)%c.stops.length;c.stall=0;c.plan=0;
+      c.wait=c.kind==='travel'?0:2.4+Math.random()*2.8;
+      c.stride=Math.max(0,c.stride-dt*5);
+      continue;
+    }
+    const friend=c.id===7?mission.civilians[19]:c.id===19?mission.civilians[7]:null;
+    if(friend&&!friend.panic&&friend.stop!==c.stop&&c.stop===(friend.stop+1)%c.stops.length&&
+      distance(c,friend)<7&&!c.waited){
+      c.waited=true;c.wait=1.3;c.yaw=angleTo(c,friend);continue;
+    }
+    const x=c.x,z=c.z;
+    approach(c,t,c.speed,dt);
+    c.stall=hypot(x-c.x,z-c.z)<dt*.2?c.stall+dt:0;
+    if(c.stall===0&&friend?.stop===c.stop)c.waited=false;
+  }
+}
+// A lane pair forms a circuit; turns are taken at the ends of each street.
+function makeTraffic(){
+  return [
+    ['jeep',9,[[145,79],[199,78],[302,80],[475,80],[480,85],[302,85],[199,84],[145,85]]],
+    ['trike',6,[[46,77],[72,78],[78,73],[46,72]]],
+    ['taxi',13,[[198,52],[197,-187],[196,-395],[193,-559],[199,-562],[202,-393],[204,-187],[204,52]]],
+    ['jeep',11,[[-28,242],[-38,424],[-32,430],[-22,242]]],
+    ['trike',7,[[-412,62],[-218,62],[-218,67],[-412,67]]],
+    ['taxi',12,[[-349,-181],[128,-186],[134,-192],[-349,-187]]]
+  ].map(([kind,speed,route])=>{
+    const [x,z]=route[0],stops=route.map(([x,z])=>({x,z}));
+    const v={kind,speed,x,z,stops,stop:1,hw:kind==='jeep'?1.54:1.1,hl:kind==='jeep'?3.7:kind==='taxi'?2.4:1.45};
+    v.yaw=angleTo(v,stops[1]);
+    return v;
+  });
+}
+function inVehicle(v,x,z,pad){
+  const dx=x-v.x,dz=z-v.z;
+  return abs(dx)<6+pad&&abs(dz)<6+pad&&abs(dx*cos(v.yaw)+dz*sin(v.yaw))<v.hw+pad&&abs(dx*sin(v.yaw)-dz*cos(v.yaw))<v.hl+pad;
+}
+function trafficHit(x,z,pad){
+  return mission?.traffic.some(v=>inVehicle(v,x,z,pad));
+}
+function stepTraffic(dt){
+  for(const v of mission.traffic){
+    const t=v.stops[v.stop];
+    if(distance(v,t)<.3){v.stop=(v.stop+1)%v.stops.length;continue;}
+    const a=angleTo(v,t),step=Math.min(distance(v,t),v.speed*dt);
+    const x=v.x+sin(a)*step,z=v.z-cos(a)*step;
+    const next={...v,x,z,yaw:a};
+    if(inVehicle(next,player.x,player.z,.9)||inVehicle(next,mission.car.x,mission.car.z,2.65)||
+       mission.civilians.some(c=>inVehicle(next,c.x,c.z,.65))){
+      if(mission.time>(v.horn||0)&&distance(player,v)<36){
+        sound('horn',distance(player,v));v.horn=mission.time+7;
+      }
+      continue;
+    }
+    v.x=x;v.z=z;v.yaw=a;
+    if(distance(player,v)<26&&mission.time>(v.engine||0)){
+      sound('street',distance(player,v));v.engine=mission.time+.8;
+    }
+  }
+}
+function spawnWave(wave){
+  const count=8+(wave-1)*4,list=[];
+  const level=mission.level;
+  // Expand the ring around the squad, including when they drive away from the Plaza.
+  for(let ring=0;list.length<count&&ring<120;ring++){
+    const n=12+ring*6,r=26+ring*5;
+    for(let i=0;i<n&&list.length<count;i++){
+      const a=(i/n+wave*.027+ring*.183)*TAU;
+      const pos=waypoint(cell(player.x+r*cos(a),player.z+r*sin(a)));
+      if(!grid[cell(pos.x,pos.z)]||distance(player,pos)<19||!clearCity(pos.x,pos.z,.55)||
+        trafficHit(pos.x,pos.z,.5)||inBuilding(pos.x,pos.z,.5)||list.some(z=>distance(z,pos)<2))continue;
+      const j=list.length,brute=wave>=3&&j%7===6,runner=wave>=2&&j%4===2&&!brute;
+      const bot=actor('zombie',pos.x,pos.z,Math.round((120+wave*20)*(brute?1.8:runner?.72:1)*(1+.12*level)));
+      bot.variant=brute?'brute':runner?'runner':'shambler';
+      bot.yaw=angleTo(bot,player);bot.wake=0;bot.cool=.6;
+      bot.speed=Math.min(4.6,2.65+wave*.19)*(brute?.7:runner?1.42:1);
+      bot.flank=j%2?1:-1;bot.coverAt=0;
+      list.push(bot);
+    }
+  }
+  enemies=list;
+  actors=romelo?[...enemies,romelo]:[...enemies];
+  mission.wave=wave;mission.left=enemies.length;mission.prep=0;
+  if(wave>mission.best){
+    mission.best=wave;
+    try{localStorage.setItem('wella.wave.'+mission.difficulty,String(wave));}catch{}
+  }
+  if(wave===1||!mission.objective){
+    const type=wave%2?'rescue':'supply';
+    const pool=type==='rescue'?mission.civilians:mission.loot.filter(l=>!l.y);
+    const target=pool.filter(t=>distance(t,player)>12).sort((a,b)=>distance(a,player)-distance(b,player))[0];
+    if(target)mission.objective={type,target};
+  }
+}
+function stepSurvival(dt){
+  const m=mission;
+  if(m.prep>0){
+    m.prep=Math.max(0,m.prep-dt);
+    if(!m.prep){
+      spawnWave(m.wave+1);
+      tell(`Wave ${m.wave} · ${m.left} zombies`,2.2);
+    }
+  }
+  const job=m.objective;
+  if(!job)return;
+  const rescue=job.type==='rescue',t=job.target;
+  if(rescue?distance(player,t)<2.4&&!m.driving&&sees(player,t):!m.loot.includes(t)){
+    m.objective=null;
+    if(rescue){player.kits++;m.rescued++;radio('saved',true);}
+    else{player.armor=75;player.grenades+=2;}
+    tell(rescue?'Survivor safe · +1 medkit':'Supply run · Armor + grenades',2.3);
+  }
+}
+function bestWave(){
+  try{return Number(localStorage.getItem('wella.wave.'+difficulty))||0;}catch{return 0;}
+}
+function begin(mode=gameMode) {
+  if(mission?.closed.size){
+    for(const d of mission.closed)d.hp=0;
+    mission.closed.clear();
+    buildGrid();
+  }
+  for(const d of doors)d.changed=undefined;
+  gameMode=mode==='zombies'?'zombies':'campaign';
   const pistol=gun('pistol');
   player=Object.assign(actor('Wella',spawn.x,spawn.z,100),{
     pitch:-.018,vel:0,gun:pistol,guns:[pistol],grenades:0,kits:0,stance:'stand',lean:0,
@@ -112,41 +358,71 @@ function begin() {
   });
   romelo=null;
   const west=towers[1];
-  enemies=[[14.65,36],[9,47],[39,40],[-10,51],[west.x+2.25,west.z+1.12],
-    [-38,5],[51,-4],[-65,-37],[89,29],[28,-62]].map(([x,z],i)=>{
-    const elite=i===0||i===4;
-    const bot=actor(elite?'elite':'scout',x,z,elite?280:185);
-    if(i===4){bot.tower=west;bot.y=west.height;}
-    bot.yaw=angleTo(bot,player);
-    bot.wake=[0,0,3,6,9,22,30,41,52,65][i];
-    bot.cool=i?i===1?6:1.65:4.1;
-    bot.flank=i%2?1:-1;
-    bot.coverAt=0;
-    return bot;
-  });
+  const plazaDefs=[[14.65,36],[9,47],[39,40],[-10,51],[west.x+2.25,west.z+1.12],
+    [-38,5],[51,-4],[-65,-37],[89,29],[28,-62]];
+  const downtownDefs=[
+    [3,-16.2,3.4,'scout',34],[38,92,0,'scout',20],[-26,101,0,'scout',38],
+    [-9,126,0,'scout',44],[-60,121,0,'elite',52],[14,178,0,'scout',36],
+    [148,141,0,'scout',42],[162,145,0,'scout',42],[28.5,-124,0,'elite',46],
+    [-118,-24,0,'scout',44]
+  ];
+  enemies=gameMode==='zombies'?[]:[
+    ...plazaDefs.map(([x,z],i)=>{
+      const elite=i===0||i===4;
+      const bot=actor(elite?'elite':'scout',x,z,elite?280:185);
+      if(i===4){bot.tower=west;bot.y=west.height;}
+      bot.yaw=angleTo(bot,player);
+      bot.wake=[0,0,3,6,9,22,30,41,52,65][i];
+      bot.cool=i?i===1?6:1.65:4.1;
+      bot.flank=i%2?1:-1;
+      bot.coverAt=0;
+      return bot;
+    }),
+    ...downtownDefs.map(([x,z,y,role,wakeDist],i)=>{
+      const elite=role==='elite';
+      const bot=actor(role,x,z,elite?280:185);
+      bot.y=y;bot.yaw=angleTo(bot,player);
+      bot.wake=999;bot.wakeDist=wakeDist;
+      bot.cool=elite?3.4:1.9;bot.flank=i%2?1:-1;bot.coverAt=0;
+      return bot;
+    })
+  ];
   actors=[...enemies];
   shots=[];fragments=[];
-  mission={time:0,kills:0,left:enemies.length,hit:0,hurt:0,side:0,started:null,finish:0,step:0,
-    toast:'',toastTime:0,radio:'',radioTime:0,revive:0,coverUntil:0,drop:null,nextDrop:14,drops:0,
-    car:{...carSpawn,speed:0,steer:0},driving:false,district:districts[0].name,building:'',
-    loot:scatterLoot(),grenade:null,pets:[
+  const level=difficulty==='veteran'?2:difficulty==='hard'?1:0;
+  if(level)for(const e of enemies){
+    e.hp=e.maxHP=Math.round(e.maxHP*(1+.12*level));e.cool*=1-.12*level;
+  }
+  mission={mode:gameMode,wave:gameMode==='zombies'?1:0,difficulty,level,prep:0,best:bestWave(),rescued:0,
+    time:0,kills:0,left:enemies.length,hit:0,hurt:0,side:0,started:null,finish:0,step:0,
+    toast:'',toastTime:0,radio:'',radioTime:0,radioCheck:0,chatterAt:6,ambientAt:2,revive:0,coverUntil:0,drop:null,nextDrop:14,drops:0,
+    car:{...carSpawn,speed:0,steer:0},driving:false,district:districts[0].name,building:'',closed:new Set(),
+    loot:scatterLoot(),grenade:null,traffic:makeTraffic(),civilians:makeCivilians(),pets:[
       pet('terrier',spawn.x-.96,spawn.z-4.55,2.45,player),
       pet('black',9.8,69.7,Math.PI),
       pet('spotted',18.55,72.3,-2.8)
     ]};
+  if(gameMode==='zombies'){
+    spawnWave(1);
+    tell('Rescue the survivor at the mint cross',3.6);
+  }
   radio('ready');
 }
 function tell(text,duration=2) {
   mission.toast=text;
   mission.toastTime=duration;
 }
+const lastTake={};
 function radio(id,interrupt=false) {
-  if(mission.radioTime&&!interrupt)return;
-  const [speaker,text,,length]=lines[id];
+  if(mission.finish||mission.radioTime&&!interrupt)return;
+  const takes=lines[id],last=lastTake[id];
+  const i=last===undefined?Math.floor(Math.random()*takes.length):(last+1+Math.floor(Math.random()*(takes.length-1)))%takes.length;
+  lastTake[id]=i;
+  const [speaker,text,,length]=takes[i];
   mission.speaker=speaker;
   mission.radio=text;
-  mission.radioTime=Math.max(1.6,length+.55);
-  sound('voice',id);
+  mission.radioTime=Math.max(1.35,length+.4);
+  sound('voice',takes[i]);
 }
 // 32 m spatial hash keeps collision and raycasts fast across the expanded corridor.
 const bucketSize=32;
@@ -163,19 +439,25 @@ function buildSpatial(){
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)spatial[z*bCols+x].push(b);
   }
 }
+function inside(b,x,z,pad=0){
+  if(!b.yaw)return x>=b.x0-pad&&x<=b.x1+pad&&z>=b.z0-pad&&z<=b.z1+pad;
+  const {ux,uz}=b.doors[0],dx=x-b.x,dz=z-b.z;
+  return abs(dx*ux+dz*uz)<=b.w/2+pad&&abs(dz*ux-dx*uz)<=b.l/2+pad;
+}
 function buildingAt(x,z){
   for(const b of buildings){
-    if(x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1)return b;
+    if(inside(b,x,z))return b;
     for(const s of b.slabs)if(x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1)return b;
   }
   return null;
 }
 function inBuilding(x,z,pad=0){
-  return buildings.some(b=>x>b.x0-pad&&x<b.x1+pad&&z>b.z0-pad&&z<b.z1+pad);
+  return buildings.some(b=>inside(b,x,z,pad));
 }
 function floorAt(x,z,y=0){
   let best=0;
-  for(const b of buildings){
+  for(const b of upperFloors){
+    if(x<b.x0||x>b.x1||z<b.z0||z>b.z1+2.2)continue;
     for(const r of b.ramps){
       if(x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1){
         const t=r.axis==='x'?(x-r.x0)/(r.x1-r.x0):(z-r.z0)/(r.z1-r.z0);
@@ -189,40 +471,49 @@ function floorAt(x,z,y=0){
   }
   return best;
 }
-function hitBlock(x,z,pad,y=0){
-  const bot=y>0?y+.45:0,top=y>0?y+1.8:2;
-  if(!spatial)return blocks.some(b=>b.h>bot&&b.y<top&&x>b.x0-pad&&x<b.x1+pad&&z>b.z0-pad&&z<b.z1+pad);
+function hitBlock(x,z,pad,y=0,baseY=y){
+  const bot=baseY>0?baseY+.45:0,top=y>0?y+1.8:2;
+  const hit=b=>{
+    if(b.h<=bot||b.y>=top||x<=b.x0-pad||x>=b.x1+pad||z<=b.z0-pad||z>=b.z1+pad)return false;
+    if(b.ux===undefined)return true;
+    const dx=x-b.x,dz=z-b.z;
+    return abs(dx*b.ux+dz*b.uz)<b.hw+pad&&abs(-dx*b.uz+dz*b.ux)<b.hl+pad;
+  };
+  if(mission?.closed.size)for(const d of mission.closed)if(hit(d.panel))return true;
+  if(!spatial)return blocks.some(hit);
   const x0=clamp(Math.floor((x-pad-cityBounds.left)/bucketSize),0,bCols-1);
   const x1=clamp(Math.floor((x+pad-cityBounds.left)/bucketSize),0,bCols-1);
   const z0=clamp(Math.floor((z-pad-cityBounds.top)/bucketSize),0,bRows-1);
   const z1=clamp(Math.floor((z+pad-cityBounds.top)/bucketSize),0,bRows-1);
   for(let gz=z0;gz<=z1;gz++)for(let gx=x0;gx<=x1;gx++){
-    for(const b of spatial[gz*bCols+gx]){
-      if(b.h>bot&&b.y<top&&x>b.x0-pad&&x<b.x1+pad&&z>b.z0-pad&&z<b.z1+pad)return true;
-    }
+    for(const b of spatial[gz*bCols+gx])if(hit(b))return true;
   }
   return false;
 }
-function clearSpace(x,z,pad=.39,y=0) {
+function clearSpace(x,z,pad=.39,y=0,baseY=y) {
   if(x<field.left+pad||x>field.right-pad||z<field.top+pad||z>field.bottom-pad)return false;
-  return !hitBlock(x,z,pad,y);
+  return !hitBlock(x,z,pad,y,baseY);
 }
-function clearCity(x,z,pad=.39,y=0) {
+function clearNav(x,z,pad=.39,y=0,baseY=y) {
+  if(x<navBounds.left+pad||x>navBounds.right-pad||z<navBounds.top+pad||z>navBounds.bottom-pad)return false;
+  return !hitBlock(x,z,pad,y,baseY);
+}
+function clearCity(x,z,pad=.39,y=0,baseY=y) {
   if(x<cityBounds.left+pad||x>cityBounds.right-pad||z<cityBounds.top+pad||z>cityBounds.bottom-pad)return false;
-  return !hitBlock(x,z,pad,y);
+  return !hitBlock(x,z,pad,y,baseY);
 }
 const inField=p=>p.x>=field.left&&p.x<=field.right&&p.z>=field.top&&p.z<=field.bottom;
 function carClear(x,z,yaw){
   const fx=sin(yaw),fz=-cos(yaw);
   for(const d of [-1.35,0,1.35]){
     const px=x+fx*d,pz=z+fz*d;
-    if(!clearCity(px,pz,1.05)||inBuilding(px,pz,1))return false;
+    if(!clearCity(px,pz,1.05)||inBuilding(px,pz,1)||trafficHit(px,pz,1.05))return false;
   }
   return true;
 }
 function updateDistrict(){
   const b=!mission.driving&&!player.deck?buildingAt(player.x,player.z):null;
-  const label=b?b.name+(b.floors>1&&player.y>=b.floorHeight-.8?' · 2F':''):'';
+  const label=b?b.name+(b.floors>1&&player.y>=b.floorHeight-.8?b.roof?' · Roof':' · 2F':''):'';
   if(label!==mission.building){
     mission.building=label;
     if(label)tell(label,2.2);
@@ -236,7 +527,34 @@ function updateDistrict(){
   mission.district='';
 }
 function nearCar(){
-  return !!mission&&(mission.driving||(player.hp>0&&player.y<1.5&&!player.climbing&&!player.deck&&!mission.finish&&distance(player,mission.car)<4.4));
+  return !!mission&&(mission.driving||(player.hp>0&&player.y<1.5&&!player.climbing&&!player.deck&&!mission.finish&&
+    distance(player,mission.car)<4.4&&openGround(player,mission.car)));
+}
+function nearDoor(){
+  if(!mission||mission.driving||player.y>1||player.climbing||mission.finish)return;
+  return doors.find(d=>abs(d.x-player.x)<3&&abs(d.z-player.z)<3&&distance(d,player)<2.95);
+}
+function setDoor(d,closed){
+  if(closed){
+    const occupied=p=>p.y<d.height&&abs((p.x-d.x)*d.ux+(p.z-d.z)*d.uz)<d.width/2+.45&&
+      abs((p.z-d.z)*d.ux-(p.x-d.x)*d.uz)<.55;
+    if([player,...actors.filter(a=>a.hp),...mission.civilians,...mission.pets].some(occupied)){
+      tell('Step clear of the doorway');return;
+    }
+    d.hp=mission.mode==='zombies'?5:1;
+    mission.closed.add(d);
+  }else{
+    d.hp=0;mission.closed.delete(d);
+  }
+  d.changed=mission.time;
+  buildGrid();
+  for(const p of [...actors,...mission.pets,...mission.civilians])p.plan=0;
+  sound('load');
+}
+function interact(){
+  const d=nearDoor();
+  if(d)setDoor(d,!d.hp);
+  else toggleCar();
 }
 function toggleCar(){
   const c=mission.car,p=player;
@@ -250,19 +568,23 @@ function toggleCar(){
     sound('click');
     return;
   }
-  mission.driving=false;c.speed=0;c.steer=0;p.y=0;
   const spots=[[-cos(c.yaw),-sin(c.yaw)],[cos(c.yaw),sin(c.yaw)],[-sin(c.yaw),cos(c.yaw)],[sin(c.yaw),-cos(c.yaw)]];
   for(const [ox,oz] of spots){
     const ex=c.x+ox*2.35,ez=c.z+oz*2.35;
-    if(clearCity(ex,ez,.45)){p.x=ex;p.z=ez;break;}
+    if(clearCity(ex,ez,.45)&&!trafficHit(ex,ez,.45)&&openGround(c,{x:ex,z:ez})){
+      mission.driving=false;c.speed=0;c.steer=0;
+      p.x=ex;p.z=ez;p.y=0;break;
+    }
   }
+  if(mission.driving){tell('Move to a clear spot to exit');return;}
   if(romelo){
     const rx=p.x+(p.x>c.x?1.2:-1.2),rz=p.z;
-    romelo.x=clearCity(rx,rz,.45)?rx:p.x;romelo.z=rz;romelo.plan=0;
+    romelo.x=clearCity(rx,rz,.45)&&openGround(p,{x:rx,z:rz})?rx:p.x;
+    romelo.z=rz;romelo.y=0;romelo.plan=0;
   }
   for(const pet of mission.pets){
     if(!pet.owner)continue;
-    pet.x=pet.owner.x;pet.z=pet.owner.z;pet.ox=pet.owner.x;pet.oz=pet.owner.z;pet.target=null;
+    pet.x=pet.owner.x;pet.z=pet.owner.z;pet.y=0;pet.ox=pet.owner.x;pet.oz=pet.owner.z;pet.target=null;
   }
   sound('click');
 }
@@ -360,9 +682,11 @@ function move(p,dx,dz) {
     p.x=clamp(p.x+dx,p.deck.x-2.5,p.deck.x+2.5);
     p.z=clamp(p.z+dz,p.deck.z-2.5,p.deck.z+2.5);
   }else{
-    const clear=p===player?clearCity:clearSpace;
-    if(clear(p.x+dx,p.z,.39,y))p.x+=dx;
-    if(clear(p.x,p.z+dz,.39,y))p.z+=dz;
+    // Check walls against takeoff floor so jumping cannot phase sideways over sills or railings.
+    const baseY=floorAt(p.x,p.z,y);
+    const clear=p===player||p.stops?(x,z,r,y,base)=>clearCity(x,z,r,y,base)&&(base>2.7||!trafficHit(x,z,r)):clearNav;
+    if(clear(p.x+dx,p.z,.39,y,baseY))p.x+=dx;
+    if(clear(p.x,p.z+dz,.39,y,baseY))p.z+=dz;
     if(p!==player&&!p.tower)p.y=floorAt(p.x,p.z,y);
   }
   const step=hypot(p.x-a,p.z-b);
@@ -375,12 +699,21 @@ function trace(origin,dir,limit=95) {
   const [x,y,z]=origin,ix=1/(dir[0]||1e-8),iy=1/(dir[1]||1e-8),iz=1/(dir[2]||1e-8);
   if(dir[1]<0)limit=Math.min(limit,-y*iy);
   function check(b){
-    const a=(b.x0-x)*ix,c=(b.x1-x)*ix,d=(b.z0-z)*iz,e=(b.z1-z)*iz;
+    let a,c,d,e;
+    if(b.ux===undefined){
+      a=(b.x0-x)*ix;c=(b.x1-x)*ix;d=(b.z0-z)*iz;e=(b.z1-z)*iz;
+    }else{
+      const rx=x-b.x,rz=z-b.z;
+      const lx=rx*b.ux+rz*b.uz,lz=-rx*b.uz+rz*b.ux;
+      const ilx=1/((dir[0]*b.ux+dir[2]*b.uz)||1e-8),ilz=1/((-dir[0]*b.uz+dir[2]*b.ux)||1e-8);
+      a=(-b.hw-lx)*ilx;c=(b.hw-lx)*ilx;d=(-b.hl-lz)*ilz;e=(b.hl-lz)*ilz;
+    }
     const f=(b.y-y)*iy,g=(b.h-y)*iy;
     const near=Math.max(Math.min(a,c),Math.min(d,e),Math.min(f,g),0);
     const far=Math.min(Math.max(a,c),Math.max(d,e),Math.max(f,g));
     if(near<=far&&near<limit)limit=near;
   }
+  if(mission?.closed.size)for(const d of mission.closed)check(d.panel);
   if(!spatial||x<cityBounds.left||x>cityBounds.right||z<cityBounds.top||z>cityBounds.bottom){
     for(const b of blocks)check(b);
     return limit;
@@ -407,29 +740,34 @@ function sees(a,b) {
   const delta=sub(chest(b),eye(a)),range=hypot(...delta);
   return trace(eye(a),unit(delta),range)>=range-.01;
 }
-// Two-metre cells, with four edge bits. A clear pair of cell centres can
-// still straddle a thin wall, so check the midpoint once at load time.
-const cols=(field.right-field.left)/2,rows=(field.bottom-field.top)/2;
+// Two-metre cells covering all districts, with four edge bits.
+const cols=(navBounds.right-navBounds.left)/2,rows=(navBounds.bottom-navBounds.top)/2;
 const grid=new Uint8Array(cols*rows);
-const cell=(x,z)=>clamp(Math.floor((z-field.top)/2),0,rows-1)*cols+
-  clamp(Math.floor((x-field.left)/2),0,cols-1);
-const waypoint=i=>({x:field.left+1+2*(i%cols),z:field.top+1+2*Math.floor(i/cols)});
+const cell=(x,z)=>clamp(Math.floor((z-navBounds.top)/2),0,rows-1)*cols+
+  clamp(Math.floor((x-navBounds.left)/2),0,cols-1);
+const waypoint=i=>({x:navBounds.left+1+2*(i%cols),z:navBounds.top+1+2*Math.floor(i/cols)});
 function buildGrid() {
-  buildSpatial();
-  // Mark the occupied metres once instead of testing every cell against
-  // every building, tree, fence and vehicle on the expanded map.
+  if(!spatial)buildSpatial();
+  grid.fill(0);
   const stride=2*cols,solid=new Uint8Array(stride*2*rows);
-  for(const b of blocks){
+  const panels=mission?.closed.size?[...mission.closed].map(d=>d.panel):[];
+  for(const b of blocks.concat(panels)){
     if(b.y>=2)continue;
-    const left=Math.max(1,Math.floor(b.x0-.47-field.left)+1);
-    const right=Math.min(stride,b.x1+.47-field.left);
-    const top=Math.max(1,Math.floor(b.z0-.47-field.top)+1);
-    const bottom=Math.min(2*rows,b.z1+.47-field.top);
-    for(let z=top;z<bottom;z++)for(let x=left;x<right;x++)solid[z*stride+x]=1;
+    const left=Math.max(1,Math.floor(b.x0-.47-navBounds.left)+1);
+    const right=Math.min(stride,b.x1+.47-navBounds.left);
+    const top=Math.max(1,Math.floor(b.z0-.47-navBounds.top)+1);
+    const bottom=Math.min(2*rows,b.z1+.47-navBounds.top);
+    for(let z=top;z<bottom;z++)for(let x=left;x<right;x++){
+      if(b.ux!==undefined){
+        const dx=navBounds.left+x-b.x,dz=navBounds.top+z-b.z;
+        if(abs(dx*b.ux+dz*b.uz)>=b.hw+.47||abs(-dx*b.uz+dz*b.ux)>=b.hl+.47)continue;
+      }
+      solid[z*stride+x]=1;
+    }
   }
   for(let i=0;i<grid.length;i++) {
     const {x,z}=waypoint(i);
-    const j=(z-field.top)*stride+x-field.left;
+    const j=(z-navBounds.top)*stride+x-navBounds.left;
     if(solid[j])continue;
     if(i%cols&&!solid[j-1]&&!solid[j-2]){
       grid[i]|=2;grid[i-1]|=1;
@@ -451,23 +789,25 @@ function nearestCell(p) {
   }
   return nearest;
 }
-const queue=new Int32Array(grid.length),prev=new Int32Array(grid.length);
+const queue=new Int32Array(grid.length),prev=new Int32Array(grid.length),visited=new Uint32Array(grid.length);
+let searchId=0;
 const directions=[1,-1,cols,-cols];
 function path(p,target) {
   const start=nearestCell(p),goal=nearestCell(target);
+  if(start===goal||!grid[goal]||!grid[start])return [];
   let head=0,tail=1;
-  prev.fill(-1);prev[start]=start;
+  searchId++;visited[start]=searchId;
   queue[0]=start;
-  while(head<tail && prev[goal]===-1) {
+  while(head<tail && visited[goal]!==searchId) {
     const i=queue[head++];
     for(let k=0;k<4;k++) {
       if(!(grid[i]&(1<<k)))continue;
       const j=i+directions[k];
-      if(prev[j]===-1) {prev[j]=i;queue[tail++]=j;}
+      if(visited[j]!==searchId) {visited[j]=searchId;prev[j]=i;queue[tail++]=j;}
     }
   }
   const route=[];
-  if(prev[goal]===-1)return route;
+  if(visited[goal]!==searchId)return route;
   for(let j=goal;j!==start;j=prev[j])route.push(waypoint(j));
   if(!openGround(p,route.at(-1)||target))route.push(waypoint(start));
   return route;
@@ -505,6 +845,18 @@ function rampGoal(p,to){
   return to;
 }
 function approach(p,to,speed,dt) {
+  // A sealed building has no path across its perimeter. Route attackers to a door instead.
+  if(mission.closed.size){
+    const a=buildingAt(p.x,p.z),b=buildingAt(to.x,to.z);
+    const sealed=a!==b&&[a,b].find(o=>o&&o.doors.every(d=>d.hp));
+    if(sealed){
+      if(p.stops||p.owner){p.stride=0;return;}
+      const d=sealed.doors.reduce((best,d)=>distance(p,best)<distance(p,d)?best:d);
+      const side=(a===sealed?1:-1)*Math.sign((sealed.z-d.z)*d.ux-(sealed.x-d.x)*d.uz);
+      const key=side>0?'positive':'negative';
+      to=d[key]??={x:d.x-side*d.uz*1.45,z:d.z+side*d.ux*1.45,y:0};
+    }
+  }
   const direct=rampGoal(p,to);
   if(direct){
     const a=angleTo(p,direct),d=distance(p,direct),step=Math.min(d,dt*speed);
@@ -518,12 +870,12 @@ function approach(p,to,speed,dt) {
   if(p.plan<=0 || p.goal!==dest) {
     p.goal=dest;
     p.route=path(p,dest);
-    p.plan=1.25;
+    p.plan=p.stops?60:1.25;
   }
   while(p.route.length&&distance(p,p.route.at(-1))<.12)p.route.pop();
   const next=p.route.at(-1)||dest,angle=angleTo(p,next),step=Math.min(distance(p,next),dt*speed);
   const walked=move(p,sin(angle)*step,-cos(angle)*step);
-  if(walked<step*.3) p.plan=0;
+  if(walked<step*.3)p.plan=Math.min(p.plan,.25);
   p.yaw+=wrapAngle(angle-p.yaw)*Math.min(1,dt*12);
 }
 function callAlly() {
@@ -536,7 +888,7 @@ function callAlly() {
     if(clearCity(pos.x,pos.z,.39,py)&&sees(player,pos))break;
     pos=null;
   }
-  if(!pos)pos=py<.5&&inField(player)?{...waypoint(nearestCell(player)),y:0}:{x:player.x,z:player.z,y:py};
+  if(!pos)pos=py<.5&&inNav(player)?{...waypoint(nearestCell(player)),y:0}:{x:player.x,z:player.z,y:py};
   romelo=actor('Ron',pos.x,pos.z,100);
   romelo.y=pos.y||0;
   romelo.cool=2.9;
@@ -561,7 +913,7 @@ function hurt(amount,source) {
   sound('ouch');
   if(!player.hp){
     mission.driving=false;mission.car.speed=0;mission.car.steer=0;
-    mission.cause=blast?'Caught in the blast':source.role==='elite'?'Hit by a marksman':'Hit by a scout';
+    mission.cause=blast?'Caught in the blast':source.role==='zombie'?'Overrun by zombies':source.role==='elite'?'Hit by a marksman':'Hit by a scout';
     mission.finish=.72;
     mission.revive=0;
     mission.radioTime=0;
@@ -587,21 +939,31 @@ function damage(enemy,n,byPlayer) {
     enemy.focusUntil=mission.time+6;
   }
   if(enemy.hp){
-    if(enemy.role==='scout'&&mission.time>=enemy.coverAt)seekCover(enemy,byPlayer?player:romelo);
+    if(enemy.role!=='zombie'&&mission.time>=enemy.coverAt){
+      if(enemy.tower)enemy.shift=enemy.tower.x+(enemy.x>enemy.tower.x?-1.9:1.9);
+      else seekCover(enemy,byPlayer?player:romelo);
+    }
     return;
   }
   enemy.death=.68;
   mission.left--;
   if(byPlayer) mission.kills++;
-  const name=enemy.role==='elite'?'Marksman':'Scout';
+  const name=enemy.role==='zombie'?'Zombie':enemy.role==='elite'?'Marksman':'Scout';
   tell(`${byPlayer?'Wella':'Ron'}  /  ${name} down`,1.65);
   sound('down');
-  if(mission.left===1)radio('last');
   if(!mission.left&&player.hp){
+    if(mission.mode==='zombies'){
+      player.hp=Math.min(100,player.hp+25);
+      for(const g of player.guns)g.reserve=Math.max(g.reserve,g.size*3);
+      if(!romelo)callAlly();
+      mission.prep=7;
+      tell('Resupplied · Barricade a doorway',3);
+      return;
+    }
     mission.finish=1.65;
     mission.radioTime=0;
     sound('voice',null);
-  }
+  }else if(mission.left===1&&mission.mode!=='zombies')radio('last');
 }
 function reload() {
   const p=player,g=p.gun;
@@ -685,6 +1047,14 @@ function look(x,y) {
   if(x&&player.lean)lean(player);
   player.pitch=clamp(player.pitch-y*f,-1.13,1.07);
 }
+function investigate(origin,radius){
+  for(const e of enemies){
+    if(!e.hp||e.tower||distance(e,origin)>radius)continue;
+    if(e.wakeDist)e.wake=0;
+    if(e.wake>mission.time||mission.time<(e.heardAt||0)+.6&&e.heard)continue;
+    e.heard={x:origin.x,z:origin.z,y:origin.y||0};e.heardAt=mission.time;
+  }
+}
 function playerFire() {
   const p=player,g=p.gun;
   if(mission.driving||input.preview||p.climbing||mission.finish||!p.hp)return;
@@ -692,6 +1062,8 @@ function playerFire() {
   g.ammo--;
   p.cool=g.rate;p.flash=.068;p.kick=Math.min(1,p.kick+(g.kind==='shotgun'?1:.62));
   sound(g.kind);
+  alertCivilians(p,38);
+  investigate(p,mission.mode==='zombies'?72:38);
   bullet(p.yaw,p.pitch);
   if(g.kind==='shotgun'){
     const spread=.065-.022*p.ads;
@@ -721,6 +1093,16 @@ function bullet(yaw,pitch) {
   const end=hit?[hit.x,hit.y+clamp(part,.33,1.8),hit.z]:add(a,mul(dir,best));
   tracer(add(a,[.22*cos(p.yaw),-.19,.22*sin(p.yaw)]),end,'player');
   if(hit)damage(hit,part>1.58?g.damage*1.65:g.damage,true);
+  else if(mission.time>(mission.civWarn||0)){
+    for(const c of mission.civilians||[]){
+      const rel=sub([c.x,0,c.z],a),d=dot([rel[0],0,rel[2]],dir)/(1-dir[1]**2);
+      if(d>0&&d<best&&abs(rel[0]*cos(yaw)+rel[2]*sin(yaw))<.45&&a[1]+d*dir[1]<1.9){
+        tell('Watch your fire · Civilian nearby',1.8);
+        mission.civWarn=mission.time+4;
+        break;
+      }
+    }
+  }
 }
 function canThrow(){
   return player.grenades>0&&!mission.grenade&&!mission.driving&&!player.climbing&&player.hp>0&&!mission.finish;
@@ -762,6 +1144,8 @@ function stepGrenade(dt){
   g.exploded=true;
   [g.x,g.y,g.z]=g.pos;
   sound('boom',distance(player,g));
+  alertCivilians(g,60);
+  investigate(g,mission.mode==='zombies'?100:50);
   for(const e of [...enemies,player]){
     const delta=sub(chest(e),g.pos),range=hypot(...delta);
     if(!e.hp||range>=8||trace(g.pos,unit(delta),range)<range-.01)continue;
@@ -846,10 +1230,11 @@ function seekCover(bot,source){
     if(b.y||b.h<1.55||distance(bot,b)>11)return;
     const dx=b.x-source.x,dz=b.z-source.z;
     const side=abs(dx)>abs(dz);
-    const spot={x:b.x+(side?Math.sign(dx)*(b.w/2+.85):0),y:0,
-      z:b.z+(side?0:Math.sign(dz)*(b.l/2+.85))};
+    const ex=(b.x1-b.x0)/2,ez=(b.z1-b.z0)/2;
+    const spot={x:b.x+(side?Math.sign(dx)*(ex+.85):0),y:0,
+      z:b.z+(side?0:Math.sign(dz)*(ez+.85))};
     const d=distance(bot,spot);
-    if(d<nearest&&clearSpace(spot.x,spot.z)&&!sees(source,spot)){
+    if(d<nearest&&clearNav(spot.x,spot.z)&&!sees(source,spot)){
       nearest=d;bot.cover=spot;
     }
   }
@@ -858,39 +1243,81 @@ function seekCover(bot,source){
     for(const b of spatial[gz*bCols+gx]){if(b._ray!==stamp){b._ray=stamp;check(b);}}
   }
   if(bot.cover){
-    bot.hideUntil=mission.time+2.9;
+    bot.hideUntil=mission.time+(bot.hp<bot.maxHP*.3?4.2:2.9);
     if(mission.time>(mission.warning||0)){
       radio('cover');mission.warning=mission.time+18;
     }
   }
 }
 function stepEnemy(bot,dt) {
-  const elite=bot.role==='elite';
+  if(bot.wakeDist&&distance(bot,player)<=bot.wakeDist)bot.wake=0;
   if(bot.wake>mission.time)return;
   bot.cool-=dt;
+  if(bot.heard&&(mission.time-bot.heardAt>5||distance(bot,bot.heard)<1.5))bot.heard=null;
+  if(mission.closed.size&&!bot.tower&&bot.y<1.8)for(const d of mission.closed){
+    if(distance(bot,d)>2.3)continue;
+    if(bot.cool<=0){
+      bot.cool=1.25;d.hp-=bot.variant==='brute'?2:1;sound('load',distance(bot,player));
+      if(d.hp<=0)setDoor(d,false);
+    }
+    bot.yaw=angleTo(bot,d);bot.stride=0;return;
+  }
+  if(bot.role==='zombie'){
+    const target=bot.heard&&distance(bot,player)>7?bot.heard:player;
+    const d=distance(bot,target);
+    if(target===player&&d<1.8&&abs(bot.y-player.y)<1.3&&sees(bot,player)){
+      bot.yaw=angleTo(bot,target);bot.stride=0;
+      if(bot.cool<=0){
+        bot.cool=1.1;sound('zombie',d);alertCivilians(bot,24);
+        hurt((bot.variant==='brute'?28:14)+mission.level*3,bot);
+      }
+      return;
+    }
+    if(inNav(target))approach(bot,target.deck?.ladder||target,bot.speed||3,dt);
+    else bot.stride=0;
+    return;
+  }
+  const elite=bot.role==='elite';
+  if(bot.shift!==undefined){
+    bot.x+=clamp(bot.shift-bot.x,-dt*3,dt*3);
+    if(abs(bot.x-bot.shift)<.1)bot.shift=undefined;
+    bot.stride=1;bot.phase+=dt*6;
+  }
   // Firing back draws individual scouts away from Ron.
   const protects=romelo&&!(bot.focusUntil>mission.time)&&(mission.time<mission.coverUntil||
     bot.flank<0&&distance(bot,romelo)<distance(bot,player)+3&&sees(bot,romelo));
   const target=protects?romelo:player;
   const d=distance(bot,target);
   const visible=sees(bot,target);
+  if(visible){
+    bot.heard=null;
+    if(!bot.tower&&(!bot.lastSeen||distance(bot.lastSeen,target)>2))bot.lastSeen={x:target.x,y:target.y,z:target.z};
+  }
   const drop=mission.drop;
   if(bot.cover&&mission.time<bot.hideUntil){
     approach(bot,bot.cover,4.6,dt);
     return;
   }
   bot.cover=null;
+  if(!visible&&!bot.tower){
+    const search=bot.heard||bot.lastSeen;
+    if(search&&distance(bot,search)>1.5){
+      if(bot.search!==search){bot.search=search;bot.searchUntil=mission.time+5;}
+      if(mission.time<bot.searchUntil){approach(bot,search,3.8,dt);return;}
+    }
+    bot.lastSeen=null;
+  }
   if(drop?.scout===bot&&distance(bot,drop)>1.6){
     approach(bot,drop,3.5,dt);
     return;
   }
   if(!visible||d>(elite?62:23)) {
-    if(bot.tower||!inField(target)){bot.stride=0;return;}
+    if(bot.tower||!inNav(target)){bot.stride=0;return;}
     if(!elite&&d>12&&(bot.y||0)<1&&abs((bot.y||0)-(target.y||0))<1.2){
       if(!bot.wing||mission.time>=bot.rethink){
         const a=angleTo(bot,target);
         const x=target.x+bot.flank*10*cos(a),z=target.z+bot.flank*10*sin(a);
-        bot.wing=clearSpace(x,z)?{x,z}:target;
+        bot.wing=clearNav(x,z)?{x,z}:target;
         bot.rethink=mission.time+4;
       }
       if(distance(bot,bot.wing)>2){
@@ -907,7 +1334,11 @@ function stepEnemy(bot,dt) {
   if(!bot.tower)move(bot,k*cos(bot.yaw)-retreat*sin(bot.yaw),k*sin(bot.yaw)+retreat*cos(bot.yaw));
   bot.plan=0;
   if(bot.cool>0||!sees(bot,target))return;
-  if(elite)bot.cool=3.2;
+  if(elite){
+    bot.cool=3.2;
+    if(bot.tower)bot.shift=bot.tower.x+(bot.x>bot.tower.x?-1.9:1.9);
+    else if(mission.time>=bot.coverAt)seekCover(bot,target);
+  }
   else{
     bot.burst=(bot.burst||0)+1;
     bot.cool=bot.burst%3?.18:rand(2.3,3.2);
@@ -915,10 +1346,12 @@ function stepEnemy(bot,dt) {
   bot.flash=.091;
   const from=eye(bot);from[1]-=.19;
   const to=chest(target);
-  const hit=elite||random()<(d<13?.78:.6);
+  bot.cool*=1-.1*mission.level;
+  const hit=elite||random()<(d<13?.78:.6)+.08*mission.level;
   if(!hit){to[0]+=rand(-1.6,1.6);to[1]+=1.2;}
   tracer(from,to,'enemy');
   sound(elite?'sniper':'enemy',d);
+  alertCivilians(bot,38);
   if(hit&&target===player)hurt(elite?38:13,bot);
 }
 function stepDrop(dt){
@@ -964,12 +1397,48 @@ function stepDrop(dt){
   m.drop=null;
   m.nextDrop=m.time+22;
 }
-function stepEvents(dt,prevTime){
+function stepEvents(dt){
   const m=mission;
   if(!romelo&&m.time>=18)callAlly();
-  if(m.time>=2.25&&prevTime<2.25)radio('contact');
-  if(m.time>=10&&prevTime<10&&enemies[4].hp&&romelo)radio('sniper');
-  if(m.time>=19&&prevTime<19)radio('flank');
+  if(!m.radioTime&&m.time>=m.radioCheck&&!m.thanks&&!m.revive){
+    m.radioCheck=m.time+.4;
+    const threat=enemies.find(e=>e.hp&&distance(e,player)<15&&abs(wrapAngle(angleTo(player,e)-player.yaw))>2.15&&sees(player,e));
+    if(romelo&&threat&&m.time>(m.rearCall||0)){
+      radio('behind');m.rearCall=m.time+14;
+    }else if(m.mode==='zombies'){
+      if(m.wave!==m.alertWave&&enemies.filter(e=>e.hp&&distance(player,e)<18).length>=3){
+        radio('horde');m.alertWave=m.wave;
+      }
+    }else if(!m.contact&&enemies.some(e=>e.hp&&distance(player,e)<45&&sees(player,e))){
+      radio('contact');m.contact=true;
+    }else if(!m.sniper&&romelo&&enemies.some(e=>e.hp&&e.tower&&sees(e,player))){
+      radio('sniper');m.sniper=true;
+    }else if(!m.flank&&enemies.some(e=>e.hp&&e.wing&&distance(e,player)<25&&sees(e,player))){
+      radio('flank');m.flank=true;
+    }
+    if(!m.radioTime&&m.time>=m.chatterAt){
+      const nearby=m.civilians.filter(c=>c.wait>0&&!c.panic&&distance(c,player)<9&&sees(player,c));
+      const vendor=nearby.find(c=>c.kind==='vendor');
+      const customer=vendor&&nearby.find(c=>c.kind==='shop'&&distance(c,vendor)<6);
+      const c=vendor||nearby.find(c=>c.kind==='sightsee');
+      if(c){
+        if(customer){
+          vendor.yaw=angleTo(vendor,customer);customer.yaw=angleTo(customer,vendor);
+          customer.wait=vendor.wait=Math.max(2.9,customer.wait);
+        }
+        radio(!vendor?'photo':m.reply===vendor&&customer?'reply':'shop');
+        m.reply=customer&&m.reply!==vendor?vendor:null;
+        m.chatterAt=m.time+(m.reply?2.6:15);
+      }else m.reply=null;
+    }
+  }
+  if(m.time>=m.ambientAt){
+    const nearPet=m.pets.some(p=>!p.owner&&distance(p,player)<22);
+    const noise=m.mode==='zombies'?'howl':distance(player,districts[3])<98?'bell':
+      nearPet&&Math.random()<.45?'bark':inField(player)?'birds':'street';
+    sound(noise,12);
+    m.ambientAt=m.time+5+Math.random()*5;
+  }
   if(!m.plaza&&distance(player,plaza)<9){
     m.plaza=m.time;
     sound('boom');
@@ -981,7 +1450,7 @@ function reposition(ally,target){
   for(const radius of [18,12,7,3,1])for(let i=0;i<16;i++){
     const a=i*TAU/16;
     const pos={x:target.x+radius*sin(a),y:0,z:target.z-radius*cos(a)};
-    if(clearSpace(pos.x,pos.z)&&sees(pos,target)){
+    if(clearNav(pos.x,pos.z)&&sees(pos,target)){
       ally.x=pos.x;ally.z=pos.z;ally.plan=0;
       return;
     }
@@ -997,7 +1466,7 @@ function stepAlly(dt) {
   if(mission.revive>0) {
     mission.revive=Math.max(0,mission.revive-dt);
     // Run down the flank instead of crossing the player's line of fire.
-    if(!inField(ally)||!inField(player)){
+    if(!inNav(ally)||!inNav(player)){
       ally.yaw=angleTo(ally,player);ally.stride=0;
     }else if(!sees(ally,player))approach(ally,player,7.5,dt);
     else if(distance(ally,player)>3.45) {
@@ -1036,10 +1505,10 @@ function stepAlly(dt) {
     ally.target=target;
   }
   if(!target)return;
-  if(mission.time-ally.lastShot>16&&inField(target)&&(target.y||0)<1&&(!sees(ally,target)||distance(ally,target)>64))reposition(ally,target);
+  if(mission.time-ally.lastShot>16&&inNav(target)&&(target.y||0)<1&&(!sees(ally,target)||distance(ally,target)>64))reposition(ally,target);
   const d=distance(ally,target);
   if(!sees(ally,target)||d>64) {
-    if(!inField(ally)){ally.stride=0;return;}
+    if(!inNav(ally)){ally.stride=0;return;}
     approach(ally,target.tower?target.tower.ladder:target,6.1,dt);
     return;
   }
@@ -1061,10 +1530,11 @@ function stepAlly(dt) {
   const start=eye(ally);start[1]-=.19;
   tracer(start,chest(target),'ally');
   sound('sniper',distance(ally,player));
+  alertCivilians(ally,38);
   damage(target,90,false);
 }
 function simulate(dt) {
-  const m=mission,prevTime=m.time;
+  const m=mission;
   m.time+=dt;
   for(const key of ['hurt','hit','toastTime','radioTime'])m[key]=Math.max(0,m[key]-dt);
   for(const p of actors) {
@@ -1082,10 +1552,13 @@ function simulate(dt) {
   } else {
     stepPlayer(dt);
     if(m.grenade&&!m.finish)stepGrenade(dt);
-    if(!m.finish)stepEvents(dt,prevTime);
+    if(!m.finish)stepEvents(dt);
+    if(!m.finish&&m.mode==='zombies')stepSurvival(dt);
     for(const bot of enemies)if(bot.hp&&!m.finish)stepEnemy(bot,dt);
     if(romelo&&!m.finish)stepAlly(dt);
     if(!m.finish)stepPets(dt);
+    if(!m.finish)stepCivilians(dt);
+    if(!m.finish)stepTraffic(dt);
   }
   for(const s of shots)s.life-=dt;
   shots=shots.filter(s=>s.life>0);

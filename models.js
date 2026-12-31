@@ -401,8 +401,8 @@ function airdrop(d){
   }
 }
 // Front faces local -Z to match player yaw (0 = north, +PI/2 = east).
-function carModel(t,steer=0){
-  const body=0xcf4c30,glass=0x223c48,chrome=0xb2c5c3;
+function carModel(t,steer=0,body=0xcf4c30){
+  const glass=0x223c48,chrome=0xb2c5c3;
   box(t,0,.78,0,2.05,.72,4.6,body);
   box(t,0,1.4,.28,1.82,.64,2.35,glass);
   box(t,0,1.76,.28,1.74,.14,2.25,0xf1e3c4);
@@ -418,4 +418,73 @@ function carModel(t,steer=0){
       tube(point(w,s*.14,0,0),point(w,s*.16,0,0),.22,.22,chrome,8);
     }
   }
+}
+function trafficModel(v){
+  if(v.kind==='jeep')return jeepney(v.x,v.z,0x189685,v.yaw-Math.PI/2,true);
+  const t=frame(world,v.x,0,v.z,v.yaw);
+  if(v.kind==='taxi'){
+    carModel(t,0,0xe7e6d9);
+    box(t,0,1.91,.15,.65,.2,.29,0xffc327);
+    return;
+  }
+  box(t,.31,.86,.18,1.12,.97,1.66,0xd83c24);
+  box(t,.31,1.48,.18,1.08,.56,1.6,0x243645);
+  box(t,0,1.85,.14,1.9,.16,1.85,0xf1b424);
+  box(t,-.55,.67,0,.38,.4,2,steel);
+  box(t,-.55,1.14,0,.43,.65,.42,teal);
+  stone(t,-.55,1.6,0,.22,.23,.22,0xffc327,7);
+  box(t,-.55,.94,-1,.3,.25,.15,0x1ffdf87);
+  for(const [x,z] of [[-.55,-.98],[-.55,.88],[.94,.44]])tube(point(t,x-.08,.36,z),point(t,x+.08,.36,z),.36,.36,carbon,8);
+}
+function doorModel(d,night){
+  const t=frame(world,d.x,0,d.z,d.yaw),w=d.width/2,h=d.height;
+  const f=reduced?1:clamp((mission.time-(d.changed??-1))/.22,0,1);
+  const swing=(d.hp?1-f:f)*Math.PI;
+  for(const s of [-1,1]){
+    const leaf=frame(t,s*w,0,-.12,s*swing);
+    box(leaf,-s*w/2,h/2,0,w,h,.16,0x35625f);
+    box(leaf,-s*w/2,h*.68,0,w*.78,h*.42,.18,0x223d48);
+    box(leaf,-s*.85*w,1.05,0,.11,.34,.26,0xe8b947);
+  }
+  if(night&&d.hp)for(const s of [-1,1])box(frame(t,0,1.2+s*.31,-.12,0,0,s*.18),0,0,0,d.width+.22,.24,.35,0xb27642);
+}
+function civilian(t,c,phase,stride,clock){
+  const swing=sin(phase)*stride,up=abs(swing)*.04+.006*sin(clock*2+c.id);
+  const panic=c.panic>0,lean=panic?-.16:-.02;
+  const b=frame(t,0,up,0,swing*.08,lean);
+  for(const s of [-1,1]){
+    const hip=point(t,s*.12,.88+up,0),foot=point(t,s*.13,.08,s*-.28*swing);
+    tube(hip,foot,.1,.068,c.pants,6);
+    const arm=panic?point(b,s*.34,1.82+.08*sin(clock*14+s),-.18):
+      c.wait&&c.kind==='sightsee'?point(b,s*.1,1.54,-.38):
+      c.wait&&c.kind==='vendor'?point(b,s*.23,1.21+.09*sin(clock*4+s),-.37):point(b,s*.27,.86,s*.24*swing);
+    tube(point(b,s*.22,1.38,0),arm,.072,.054,c.shirt,5);
+  }
+  box(b,0,1.16,0,.38,.52,.24,c.shirt);
+  box(b,0,.86,0,.36,.12,.22,c.pants);
+  const head=frame(b,0,1.59,0,panic?sin(clock*10+c.id)*.22:0);
+  stone(head,0,0,0,.14,.18,.15,c.skin,6);
+  stone(head,0,.09,.03,.155,.11,.155,c.hair,6);
+  if(c.kind==='shop')box(b,.34,.72,-.04,.1,.32,.26,c.bag);
+  else if(c.kind==='travel')box(b,0,1.2,.2,.3,.34,.14,c.bag);
+  else if(c.kind==='sightsee'){
+    box(head,0,.13,-.05,.18,.05,.24,c.bag);
+    if(!panic&&c.wait)box(b,0,1.55,-.38,.23,.14,.04,carbon);
+  }else if(c.kind==='vendor')box(b,0,1.07,-.13,.34,.5,.045,0xffe6bd);
+}
+function zombie(t,phase,stride,clock,variant){
+  const swing=sin(phase)*stride,up=abs(swing)*.05;
+  const sway=sin(clock*3+phase)*.09;
+  const brute=variant==='brute',skin=0x859274,shirt=brute?0x8b3432:variant==='runner'?0xdc8133:0x3e4742,pants=0x2d2926;
+  const b=frame(t,0,up,0,sway,-.26,sway*.6);
+  for(const s of [-1,1]){
+    tube(point(t,s*.13,.88+up,0),point(t,s*.15,.08,s*-.29*swing),.105,.072,pants,6);
+    const hand=point(b,s*.2,1.28+.06*sin(clock*6+s),-.64);
+    tube(point(b,s*.23,1.38,0),hand,.082,.058,s<0?shirt:skin,5);
+  }
+  box(b,0,1.16,0,brute?.64:.4,brute?.72:.52,brute?.42:.26,shirt);
+  box(b,0,.86,0,.38,.14,.24,pants);
+  const head=frame(b,0,1.6,-.04,sway*1.2,.18);
+  stone(head,0,0,0,.15,.18,.16,skin,6);
+  for(const s of [-1,1])box(head,s*.06,.02,-.14,.035,.025,.02,0x1ff7020);
 }
