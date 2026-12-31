@@ -2979,6 +2979,11 @@ function openGround(a,b){
   const d=hypot(b.x-a.x,by-ay,b.z-a.z);
   return !d||trace([a.x,ay+.28,a.z],[(b.x-a.x)/d,(by-ay)/d,(b.z-a.z)/d],d,true)>=d;
 }
+const petOffset=(o,side,lead)=>({
+  x:o.x+side*cos(o.yaw)+lead*sin(o.yaw),
+  z:o.z+side*sin(o.yaw)-lead*cos(o.yaw),
+  y:o.y||0
+});
 function stepPets(dt){
   for(const p of mission.pets){
     const o=p.owner;
@@ -2990,12 +2995,14 @@ function stepPets(dt){
     if(o){
       if(hypot(o.x-p.ox,o.z-p.oz)>.48||abs((o.y||0)-(p.oy||0))>.6){
         p.ox=o.x;p.oz=o.z;p.oy=o.y||0;
-        // Keep a flank while walking, and let Wella turn to look at her dog.
-        const side=o===player?-.95:1,lead=o===player?2.85:-.6;
-        const x=o.x+side*cos(o.yaw)+lead*sin(o.yaw),z=o.z+side*sin(o.yaw)-lead*cos(o.yaw);
-        const y=o.y||0;
-        p.target=(o.deck||o.climbing)?.ladder||
-          ((free?clearCity(x,z,.6,y):clearNav(x,z,.6,y))&&openGround(o,{x,z,y})?{x,z,y}:o);
+        if(o.deck||o.climbing)p.target=(o.deck||o.climbing).ladder;
+        else{
+          // Trail behind the player so the dog stays out of sightlines and movement paths.
+          const spots=o===player?[[1.2,-1.5],[-1.2,-1.5],[0,-1.5]]:[[1,-.6]];
+          p.target=spots.map(([s,l])=>petOffset(o,s,l)).find(q=>
+            (free?clearCity(q.x,q.z,.6,q.y):clearNav(q.x,q.z,.6,q.y))&&openGround(o,q))||
+            (o!==player||distance(p,o)>2.5?o:null);
+        }
       }
     }else if(!p.target&&(p.wait-=dt)<=0){
       const route=walks[p.kind],[x,z]=route[p.stop++%route.length];
@@ -3310,13 +3317,14 @@ function begin(mode=gameMode) {
   if(level)for(const e of enemies){
     e.hp=e.maxHP=Math.round(e.maxHP*(1+.12*level));e.cool*=1-.12*level;
   }
+  const dogAt=petOffset(player,1.2,-1.5);
   mission={mode:gameMode,wave:gameMode==='zombies'?1:0,difficulty,level,prep:0,best:bestWave(),rescued:0,
     time:0,kills:0,left:enemies.length,hit:0,heavyHit:0,headHit:0,hurt:0,side:0,started:null,finish:0,step:0,
     grace:gameMode==='zombies'?0:10,killer:null,
     toast:'',toastTime:0,radio:'',radioTime:0,radioCheck:0,ambientAt:2,revive:0,coverUntil:0,drop:null,nextDrop:14,drops:0,
     car:{...carSpawn,hw:1.025,hl:2.3,speed:0,steer:0},driving:false,district:districts[0].name,building:gameMode==='zombies'?'':'Gonzaga Arcade',closed:new Set(),
     loot:scatterLoot(),grenade:null,traffic:makeTraffic(),civilians:makeCivilians(),pets:[
-      pet('terrier',gameMode==='zombies'?spawn.x-.96:player.x+.8,gameMode==='zombies'?spawn.z-4.55:player.z-.9,2.45,player),
+      pet('terrier',dogAt.x,dogAt.z,player.yaw,player),
       pet('black',9.8,69.7,Math.PI),
       pet('spotted',18.55,72.3,-2.8)
     ]};
@@ -3457,7 +3465,7 @@ function setDoor(d,closed){
   if(closed){
     const occupied=p=>p.y<d.height&&abs((p.x-d.x)*d.ux+(p.z-d.z)*d.uz)<d.width/2+.45&&
       abs((p.z-d.z)*d.ux-(p.x-d.x)*d.uz)<.55;
-    if([player,...actors.filter(a=>a.hp),...mission.civilians,...mission.pets].some(occupied)){
+    if([player,...actors.filter(a=>a.hp),...mission.civilians].some(occupied)){
       tell('Step clear of the doorway');return;
     }
     d.hp=mission.mode==='zombies'?5:1;
@@ -3611,7 +3619,9 @@ function move(p,dx,dz) {
     const free=p===player||p.stops?clearCity:clearNav;
     const clear=(x,z)=>{
       const base=floorAt(x,z,y);
-      if(!free(x,z,.39,Math.max(y,base),base))return false;
+      // Let the player step off open elevated slabs without letting jumps bypass walls/railings.
+      const support=p===player?Math.max(base,Math.min(y,p.jumpFrom??y)):base;
+      if(!free(x,z,.39,Math.max(y,base),support))return false;
       if(p===player){
         const v=vehicleAt(x,z,.3);
         return !v||y>=(v.kind==='jeep'?2.68:v.kind==='trike'?1.93:1.14);
@@ -3848,19 +3858,21 @@ function callAlly() {
   radio('rescue',true);
 }
 function hurt(amount,source) {
-  const blast=source===mission.grenade;
-  if(!player.hp||(!blast&&player.shield>0))return;
-  const blocked=Math.min(player.armor,amount);
-  player.armor-=blocked;
-  amount-=blocked;
+  const blast=source===mission.grenade,fall=source==='fall';
+  if(!player.hp||(!blast&&!fall&&player.shield>0))return;
+  if(!fall){
+    const blocked=Math.min(player.armor,amount);
+    player.armor-=blocked;
+    amount-=blocked;
+  }
   player.hp=Math.max(0,player.hp-amount);
   mission.hurt=.53;
-  mission.side=wrapAngle(angleTo(player,source)-player.yaw);
+  mission.side=fall?0:wrapAngle(angleTo(player,source)-player.yaw);
   sound('ouch');
   if(!player.hp){
     mission.driving=false;mission.car.speed=0;mission.car.steer=0;
-    mission.cause=blast?'Caught in the blast':source.role==='zombie'?'Overrun by zombies':source.role==='elite'?'Hit by a marksman':'Hit by a scout';
-    mission.killer=blast?null:source;
+    mission.cause=fall?'Fell from a watchtower':blast?'Caught in the blast':source.role==='zombie'?'Overrun by zombies':source.role==='elite'?'Hit by a marksman':'Hit by a scout';
+    mission.killer=blast||fall?null:source;
     mission.finish=1.1;
     mission.revive=0;
     mission.radioTime=0;
@@ -3969,6 +3981,24 @@ function lean(p){
   const reach=abs(input.lean)*.68+.12;
   p.lean=side*Math.max(0,Math.min(trace(eye(p),dir,reach),trace(chest(p),dir,reach))-.12);
 }
+function deckDrop(p){
+  const t=p.deck,len=hypot(input.x,input.z);
+  if(!len)return false;
+  const dx=(input.x*cos(p.yaw)+input.z*sin(p.yaw))/len;
+  const dz=(input.x*sin(p.yaw)-input.z*cos(p.yaw))/len;
+  const ox=p.x-t.x,oz=p.z-t.z;
+  const ex=abs(ox)>=1.6&&Math.sign(ox)*dx>.35?Math.sign(ox):0;
+  const ez=abs(oz)>=1.6&&Math.sign(oz)*dz>.35?Math.sign(oz):0;
+  if(!ex&&!ez)return false;
+  const xAxis=ex&&(!ez||abs(dx)>=abs(dz));
+  const x=xAxis?t.x+ex*3.8:clamp(p.x,t.x-2.3,t.x+2.3);
+  const z=xAxis?clamp(p.z,t.z-2.3,t.z+2.3):t.z+ez*3.8;
+  if(!clearCity(x,z,.39,0)||vehicleAt(x,z,.3))return false;
+  p.deck=null;p.jumpFrom=t.height;
+  p.vault={x,z,y:t.height+1.08,drop:true};
+  sound('step');
+  return true;
+}
 function jump() {
   const p=player,t=ladderAt(p);
   if(mission.driving||p.vault)return;
@@ -3980,7 +4010,14 @@ function jump() {
     p.deck=null;
     input.aim=input.preview=false;
     sound('step');
-  }else if(!p.vel){p.jumpFrom=p.y;p.vel=5.6;sound('step');}
+  }else if(p.deck&&deckDrop(p))return;
+  else if(!p.vel){p.jumpFrom=p.y;p.vel=5.6;sound('step');}
+}
+function overlapsPoint(b,x,z,pad){
+  if(x<=b.x0-pad||x>=b.x1+pad||z<=b.z0-pad||z>=b.z1+pad)return false;
+  if(b.ux===undefined)return true;
+  const dx=x-b.x,dz=z-b.z;
+  return abs(dx*b.ux+dz*b.uz)<b.hw+pad&&abs(-dx*b.uz+dz*b.ux)<b.hl+pad;
 }
 function tryVault(p,dx,dz){
   if(p.jumpFrom===undefined||p.y<p.jumpFrom+.5||(!dx&&!dz))return;
@@ -4005,6 +4042,62 @@ function tryVault(p,dx,dz){
     p.y=p.vault.y;p.stance='crouch';
     return;
   }
+  // Vault low/medium ground obstacles only; keeps 2F balcony rails and tower falls excluded.
+  if(p.jumpFrom>.35)return;
+  const list=spatial?[]:blocks;
+  if(spatial){
+    const stamp=++rayStamp;
+    const x0=clamp(Math.floor((p.x-3-cityBounds.left)/bucketSize),0,bCols-1);
+    const x1=clamp(Math.floor((p.x+3-cityBounds.left)/bucketSize),0,bCols-1);
+    const z0=clamp(Math.floor((p.z-3-cityBounds.top)/bucketSize),0,bRows-1);
+    const z1=clamp(Math.floor((p.z+3-cityBounds.top)/bucketSize),0,bRows-1);
+    for(let gz=z0;gz<=z1;gz++)for(let gx=x0;gx<=x1;gx++){
+      for(const b of spatial[gz*bCols+gx])if(b._ray!==stamp){b._ray=stamp;list.push(b);}
+    }
+  }
+  for(const b of list){
+    if(b.tread||b.walkTop!==undefined||b.y>.35||b.h<.5||b.h>1.85)continue;
+    const ux=b.ux??1,uz=b.uz??0;
+    const hw=b.ux!==undefined?b.hw:(b.x1-b.x0)/2;
+    const hl=b.ux!==undefined?b.hl:(b.z1-b.z0)/2;
+    if(Math.min(hw,hl)*2>1.75||Math.max(hw,hl)*2>12)continue;
+    const rx=p.x-b.x,rz=p.z-b.z;
+    const lx=rx*ux+rz*uz,lz=-rx*uz+rz*ux;
+    const sx=dx*ux+dz*uz,sz=-dx*uz+dz*ux;
+    const crossX=hw!==hl?hw<hl:abs(lx)>abs(lz);
+    const gap=crossX?-lx:-lz,along=crossX?sx:sz,side=crossX?lz:lx,tangent=crossX?sz:sx;
+    const halfD=crossX?hw:hl,halfW=crossX?hl:hw;
+    if(gap*along<=0||abs(along)<=abs(tangent)*.35||abs(gap)<=halfD||abs(gap-along)>halfD+.45||abs(side)>halfW-.3)continue;
+    const sign=Math.sign(along);
+    const nx=crossX?sign*(halfD+.51):lx,nz=crossX?lz:sign*(halfD+.51);
+    const x=b.x+nx*ux-nz*uz,z=b.z+nx*uz+nz*ux;
+    const landY=floorAt(x,z,p.jumpFrom);
+    if(abs(landY-p.jumpFrom)>.85||!clearCity(x,z,.39,landY)||vehicleAt(x,z,.3))continue;
+    // Clear caps/pillars up to 1.85 m; block tall structures or tight ceilings overhead.
+    let top=b.h,blocked=false;
+    for(const t of [.35,.5,.65]){
+      const mx=mix(p.x,x,t),mz=mix(p.z,z,t);
+      for(const o of list){
+        if(o.tread||o.walkTop!==undefined||!overlapsPoint(o,mx,mz,.25))continue;
+        if(o.y<p.jumpFrom+1.85&&o.h>p.jumpFrom){
+          if(o.h>p.jumpFrom+1.85){blocked=true;break;}
+          if(o.h>top)top=o.h;
+        }
+      }
+      if(blocked)break;
+    }
+    if(blocked)continue;
+    for(const t of [.35,.5,.65]){
+      const mx=mix(p.x,x,t),mz=mix(p.z,z,t);
+      if(list.some(o=>!o.tread&&o.walkTop===undefined&&overlapsPoint(o,mx,mz,.25)&&o.y<top+1.11&&o.h>top+.06)){
+        blocked=true;break;
+      }
+    }
+    if(blocked)continue;
+    p.vault={x,z,y:top+.06};
+    p.stance='crouch';
+    return;
+  }
 }
 function stepVault(p,dt){
   const v=p.vault;
@@ -4014,11 +4107,12 @@ function stepVault(p,dt){
   p.x=mix(p.x,v.x,f);p.z=mix(p.z,v.z,f);
   if(f<1)return;
   if(v.car)p.vel=0;
-  else{
+  else if(!v.drop){
     const view=eyeHeight(p);
     p.stance='stand';p.y+=view-eyeHeight(p);
   }
-  p.vault=null;p.jumpFrom=undefined;
+  p.vault=null;
+  if(!v.drop)p.jumpFrom=undefined;
 }
 function climb(p,dt){
   const t=p.climbing;
@@ -4240,7 +4334,10 @@ function stepPlayer(dt) {
       if(p.vel>0&&hitBlock(p.x,p.z,.39,p.y+p.vel*dt,floor))p.vel=-16*dt;
       p.y=Math.max(floor,p.y+p.vel*dt);
       if(wasGrounded&&p.y>floor)p.y=floor;
-      if(p.y===floor){p.vel=0;p.jumpFrom=undefined;}
+      if(p.y===floor){
+        if(p.jumpFrom-floor>=6)hurt(25,'fall');
+        p.vel=0;p.jumpFrom=undefined;
+      }
     }
   }
   // Filter stick jitter, but drop blocked axes immediately on contact with cover.
@@ -5537,7 +5634,7 @@ function renderPlay(){
     if(inView(l,26))lootCase(l);
   }
   for(const pet of m.pets){
-    if((driving&&pet.owner)||!inView(pet,28))continue;
+    if((driving&&pet.owner)||(pet.owner===p&&distance(p,pet)<.95)||!inView(pet,28))continue;
     const look=pet.owner?clamp(wrapAngle(angleTo(pet,pet.owner)-pet.yaw),-.64,.64)*(1-pet.stride):0;
     petModel(frame(world,pet.x,(pet.y||0)+.02,pet.z,pet.yaw),pet.kind,pet.phase,pet.stride,m.time,look);
   }

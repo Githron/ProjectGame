@@ -468,7 +468,7 @@ function renderPlay(){
     if(inView(l,26))lootCase(l);
   }
   for(const pet of m.pets){
-    if((driving&&pet.owner)||!inView(pet,28))continue;
+    if((driving&&pet.owner)||(pet.owner===p&&distance(p,pet)<.95)||!inView(pet,28))continue;
     const look=pet.owner?clamp(wrapAngle(angleTo(pet,pet.owner)-pet.yaw),-.64,.64)*(1-pet.stride):0;
     petModel(frame(world,pet.x,(pet.y||0)+.02,pet.z,pet.yaw),pet.kind,pet.phase,pet.stride,m.time,look);
   }
