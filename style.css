@@ -100,6 +100,15 @@ body[data-screen=play] #tools{display:none}
 #crawl svg{width:69%;height:69%}
 #fire{width:calc(var(--u)*1.54);right:calc(var(--edge) + var(--u)*.6);bottom:calc(var(--bottom) + var(--u)*.98);color:#ffcb52;border-color:var(--gold);background:#381c11ab;box-shadow:0 0 0 4px #ffbd293d,inset 0 0 0 3px #ffbd293d}
 #fire.held{background:#ffcb52;color:var(--night)}
+#fire[data-wait]{color:var(--gold);background:#081824dc;border-color:var(--night);box-shadow:0 0 0 2px #061322aa}
+#fire[data-wait]:after{
+  content:"";position:absolute;inset:-2px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(currentColor var(--progress),#455363 0);
+  mask:radial-gradient(closest-side,transparent 84%,#000 86%)
+}
+#fire[data-wait=cooldown] svg{opacity:.55}
+#fire[data-wait=reload]{color:var(--mint)}
+#fire[data-wait=reload] use:first-child,#fire:not([data-wait=reload]) use:last-child{display:none}
 #aim{right:calc(var(--edge) + var(--u)*.045);bottom:calc(var(--bottom) + var(--u)*2.8)}
 #frag{right:calc(var(--edge) + var(--u)*1.28);bottom:calc(var(--bottom) + var(--u)*2.8);background:var(--panel);border-color:var(--gold)}
 #frag:active{background:var(--gold)}

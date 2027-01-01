@@ -86,7 +86,9 @@
       <button id="crouch" class="round" aria-label="Crouch" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4.5" r="2.6" fill="currentColor" stroke="none"/><path d="m14 8-5 6 7 .5 1 6h3M9 14l-2 6H2m10-10 4 1h6" stroke-width="2.8"/></svg>
       </button>
-      <button id="fire" class="round" aria-label="Fire"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#bullet" transform="rotate(36 12 12)"/></svg></button>
+      <button id="fire" class="round" aria-label="Fire" aria-keyshortcuts="F">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#bullet" transform="rotate(36 12 12)"/><use href="#reload-icon"/></svg>
+      </button>
       <button id="aim" class="round" aria-label="Aim" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#scope"/></svg></button>
       <button id="frag" class="round" aria-label="Hold to aim grenade, release to throw" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#grenade-icon"/></svg>
@@ -153,12 +155,13 @@
     <p id="objective">Clear 20 hostiles. Your ally heals once. Zero HP ends the mission.</p>
     <dl>
       <dt>Move</dt><dd>Stick or WASD. Sprint: drag stick to or above arrows, or hold Shift.</dd>
-      <dt>Fire</dt><dd>Bullet or F. Aim: sight or Q.</dd>
+      <dt>Fire</dt><dd>Tap the bullet or press F. Hold to keep firing. Aim: sight or Q.</dd>
       <dt>Crouch</dt><dd>Tap or press C. Repeat to stand.</dd>
       <dt>Crawl</dt><dd>Tap or Z. Lean: slide sideways or hold J/L.</dd>
       <dt>Loot</dt><dd>Walk to gold cases. In Campaign, walk straight ahead for all three guns.</dd>
       <dt>Weapons</dt><dd>Tap Pistol (1) or Primary (2). Tap Primary again to cycle. X cycles all guns.</dd>
-      <dt>Reload</dt><dd>Tap the arrow or press R.</dd>
+      <dt>Cooldown</dt><dd>The gold ring fills after two shotgun blasts or one sniper shot.</dd>
+      <dt>Reload</dt><dd>Tap the arrow or press R. The mint ring shows reload progress.</dd>
       <dt>Grenade</dt><dd>Hold grenade or G to aim. Release to throw.</dd>
       <dt>Heal</dt><dd>At 40 HP or less, tap Medkit or press H. You move slower for 3 seconds, then gain 50 HP.</dd>
       <dt>Jump</dt><dd>Jump or Space. Climb at ladders.</dd>

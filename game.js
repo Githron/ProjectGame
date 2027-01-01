@@ -241,7 +241,7 @@ function handleDown(e) {
       if(mission.driving||fireId!==null)return;
       fireId=id;
       $('fire').classList.add('held');
-      if(!player.cool&&!player.reload&&!player.switching)playerFire();
+      playerFire();
     }else{
       if(turnId!==null)return;
       turnId=id;
@@ -275,7 +275,7 @@ for(const id of ['look','stick','fire','aim','frag','crawl']){
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=release;
 }
 $('fire').onclick=e=>{
-  if(!e.detail&&playable()&&!player.cool&&!player.reload&&!player.switching)playerFire();
+  if(!e.detail&&playable())playerFire();
 };
 // A second thumb gets pointer events but no click while the stick is held.
 function updateSprint(){
@@ -306,6 +306,7 @@ window.addEventListener('keydown',e=>{
   if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   keys.add(e.code);
   if(e.repeat)return;
+  if(e.code==='KeyF')playerFire();
   if(e.code==='KeyQ')pressAction('aim',e.code);
   if(e.code==='Digit1')swap('pistol');
   if(e.code==='Digit2')swap('primary');
@@ -1259,6 +1260,18 @@ function drawHud() {
     text(jumpButton.lastChild,action);
   }
   const locked=p.cyborg>0,unlimited=!!p.gun.unlimited;
+  const fire=$('fire'),gun=p.gun;
+  const cooling=gun.cool&&!gun.followUp&&(gun.kind==='shotgun'||gun.kind==='sniper');
+  const wait=p.reload?'reload':cooling?'cooldown':undefined;
+  if(fire.dataset.wait!==wait){
+    if(wait)fire.dataset.wait=wait;
+    else delete fire.dataset.wait;
+    fire.setAttribute('aria-label',p.reload?'Fire, reloading':cooling?'Fire, cooling down':'Fire');
+  }
+  if(wait){
+    const progress=1-(p.reload?p.reload/gun.reload:gun.cool/gun.rate);
+    fire.style.setProperty('--progress',(reduced?Math.floor(progress*8)/8:progress)+'turn');
+  }
   function showSlot(id,g){
     const button=$(id),active=g===p.gun;
     const label=!g?'Primary empty. Walk up to a gold case':g.unlimited?'Gatling, unlimited ammo':
