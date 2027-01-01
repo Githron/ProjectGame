@@ -46,6 +46,10 @@ svg{display:block;width:1.25em;height:1.25em;stroke:currentColor;stroke-width:2;
 #difficulty{cursor:pointer;text-align:center}
 #menu #deploy{width:100%}
 #menu{width:min(85vw,max(3.6em,290px))}
+#portfolio-credit{position:absolute;right:var(--edge);bottom:max(6px,env(safe-area-inset-bottom));margin:0;font-size:12px;line-height:1;letter-spacing:.06em;text-shadow:0 1px 4px #06121ccf}
+#portfolio-credit a{display:inline-block;padding:6px 0}
+#portfolio-credit a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+body:not([data-screen=menu]) #portfolio-credit,.editing #portfolio-credit{display:none}
 #menu h1{width:3.6em}
 .modes button:focus-visible{box-shadow:inset 0 0 0 3px white}
 .action{position:relative;width:82%;min-height:48px;background:var(--gold);padding:.57em 1.14em;justify-content:space-between;color:#101b22;font:700 clamp(22px,.246em,39px)/1.1 Condensed,sans-serif;letter-spacing:.055em;text-transform:uppercase;clip-path:polygon(6% 0,100% 0,100% 72%,94% 100%,0 100%,0 28%)}
@@ -63,6 +67,7 @@ body[data-screen=play] #tools{display:none}
 @media(hover:hover){
   .action:hover{background:#ffd269}
   .tool:hover,.round:hover{background:#314253}
+  #portfolio-credit a:hover{color:#fffaf0}
 }
 /* In play, only the controls intercept the two-thumb input surface. */
 #hud{--u:clamp(48px,10.4vmin,76px);--slot-width:clamp(96px,min(16vw,50vw - var(--stick-right,0px) - 9px),184px);--bottom:max(env(safe-area-inset-bottom),4vh,14px);--top:max(3.1dvh,12px,env(safe-area-inset-top));font-size:clamp(14px,2.8vmin,20px)}
@@ -790,6 +795,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </button>
       <button id="full" class="tool" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#sight"/></svg></button>
     </div>
+    <p class="credit" id="portfolio-credit">© <a href="https://githron.github.io/radical-portfolio/" target="_blank" rel="noopener">R.ADICAL</a></p>
     <section id="hud" aria-label="Mission" hidden>
       <div id="look" aria-hidden="true"></div>
       <canvas id="radar" width="300" height="300" role="button" tabindex="0" aria-label="Open city map" aria-haspopup="dialog"></canvas>
@@ -903,6 +909,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <button id="exit" hidden>End mission</button>
     </div>
     <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</p>
+    <p class="credit">© <a href="https://githron.github.io/radical-portfolio/" target="_blank" rel="noopener">R.ADICAL</a></p>
     <section id="editor" hidden>
       <div class="edit-head">
         <h2 id="edit-title"><button id="move-editor" aria-label="Edit HUD: drag or use arrow keys to move"><svg viewBox="0 0 12 20" aria-hidden="true"><path stroke-width="3" stroke-linecap="round" d="M3 4h.1M9 4h.1M3 10h.1M9 10h.1M3 16h.1M9 16h.1"/></svg>Edit HUD</button></h2>
