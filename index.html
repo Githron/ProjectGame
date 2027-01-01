@@ -105,9 +105,13 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l2-5h10l2 5m-15 0h16a1 1 0 0 1 1 1v5h-2v2h-2v-2H7v2H5v-2H3v-5a1 1 0 0 1 1-1Z"/><circle cx="7.5" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="16.5" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
         <span>Drive</span>
       </button>
-      <button id="swap" aria-label="Switch weapon">
-        <span class="weapon"><svg viewBox="0 0 60 24" aria-hidden="true"><use href="#pistol"/></svg><span id="gun-name">Pistol</span></span>
-        <span id="ammo">12</span><span id="spare">/ 48</span>
+      <button id="swap" class="slot" aria-label="Pistol" aria-keyshortcuts="1" aria-pressed="true">
+        <span class="weapon"><svg viewBox="0 0 60 24" aria-hidden="true"><use href="#pistol"/></svg><span class="gun-name" id="gun-name">Pistol</span></span>
+        <span class="ammo" id="ammo">12</span><span class="spare" id="spare">/ 48</span>
+      </button>
+      <button id="primary" class="slot" aria-label="Primary weapon" aria-keyshortcuts="2" aria-pressed="false">
+        <span class="weapon"><svg viewBox="0 0 60 24" aria-hidden="true"><use href="#rifle"/></svg><span class="gun-name">M4</span></span>
+        <span class="ammo">30</span><span class="spare">/ 120</span>
       </button>
       <div id="hint">Walk to a gold case to loot</div>
       <p id="loading" hidden>Reloading</p>
@@ -152,7 +156,8 @@
       <dt>Fire</dt><dd>Bullet or F. Aim: sight or Q.</dd>
       <dt>Crouch</dt><dd>Tap or press C. Repeat to stand.</dd>
       <dt>Crawl</dt><dd>Tap or Z. Lean: slide sideways or hold J/L.</dd>
-      <dt>Loot</dt><dd>Walk to gold cases. Switch: gun or X.</dd>
+      <dt>Loot</dt><dd>Walk to gold cases. In Campaign, walk straight ahead for all three guns.</dd>
+      <dt>Weapons</dt><dd>Tap Pistol (1) or Primary (2). Tap Primary again to cycle. X cycles all guns.</dd>
       <dt>Reload</dt><dd>Tap the arrow or press R.</dd>
       <dt>Grenade</dt><dd>Hold grenade or G to aim. Release to throw.</dd>
       <dt>Heal</dt><dd>At 40 HP or less, tap Medkit or press H. You move slower for 3 seconds, then gain 50 HP.</dd>

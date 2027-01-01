@@ -65,7 +65,7 @@ body[data-screen=play] #tools{display:none}
   .tool:hover,.round:hover{background:#314253}
 }
 /* In play, only the controls intercept the two-thumb input surface. */
-#hud{--u:clamp(48px,10.4vmin,76px);--bottom:max(env(safe-area-inset-bottom),4vh,14px);--top:max(3.1dvh,12px,env(safe-area-inset-top));font-size:clamp(14px,2.8vmin,20px)}
+#hud{--u:clamp(48px,10.4vmin,76px);--slot-width:clamp(96px,min(16vw,50vw - var(--stick-right,0px) - 9px),184px);--bottom:max(env(safe-area-inset-bottom),4vh,14px);--top:max(3.1dvh,12px,env(safe-area-inset-top));font-size:clamp(14px,2.8vmin,20px)}
 #hud>*{position:absolute;opacity:var(--alpha,1)}
 #look,#stick{pointer-events:auto}
 #look{cursor:crosshair}
@@ -74,7 +74,7 @@ body[data-screen=play] #tools{display:none}
 #radar,#atlas{pointer-events:auto;cursor:pointer}
 #radar:focus-visible,#difficulty:focus-visible,#destination:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 #vitals{left:var(--edge);top:var(--top);width:clamp(136px,22vw,246px);filter:drop-shadow(0 1px 1px #050d1e55)}
-.row,#remaining,#swap{background:var(--panel);padding:.28em .65em;gap:.45em;font:700 1.09em/1.23 Condensed,sans-serif;letter-spacing:.065em}
+.row,#remaining,.slot{background:var(--panel);padding:.28em .65em;gap:.45em;font:700 1.09em/1.23 Condensed,sans-serif;letter-spacing:.065em}
 .row svg{color:var(--mint);width:1em;height:1em}
 #hp{margin-left:auto}
 #health{height:.49em;background:#2a2e36;border:1px solid #16202e}
@@ -113,7 +113,7 @@ body[data-screen=play] #tools{display:none}
 #frag:active{background:var(--gold)}
 #frag:disabled{cursor:default}
 #frags,#kits{position:absolute;right:-.2em;bottom:-.2em;font:700 1em/1.4 Condensed,sans-serif;min-width:1.4em;border-radius:50%;background:var(--gold);color:var(--night)}
-#heal{bottom:var(--bottom);right:calc(var(--edge) + var(--u)*3);border-color:var(--mint);background:var(--panel);color:var(--mint)}
+#heal{bottom:var(--bottom);left:max(63.6vw - var(--u)*.5,50% + var(--slot-width) + 12px);border-color:var(--mint);background:var(--panel);color:var(--mint)}
 #heal:enabled:active,#kits{background:var(--mint);color:var(--night)}
 #heal:disabled{cursor:default}
 #heal:has(#heal-time:not([hidden])){opacity:var(--alpha,1)}
@@ -131,13 +131,24 @@ body[data-screen=play] #tools{display:none}
 #drive svg{width:auto;height:44%}
 #drive:not(.door) .door-icon,#drive.door svg:not(.door-icon){display:none}
 #hud.driving #drive{bottom:calc(var(--bottom) + 10px)}
-#hud.driving :is(#fire,#aim,#crouch,#crawl,#reload,#swap,#frag,#heal,#jump,#sprint,#hint,#loading,#fuse){display:none!important}
-#swap{left:50%;translate:-50%;bottom:var(--bottom);min-height:44px;padding:.15em 1em;border-bottom:3px solid var(--gold);gap:.45em}
-#swap svg{color:var(--gold);width:3.5em;height:1.28em}
-.weapon{display:grid;justify-items:center;text-transform:uppercase;gap:1px}
-#gun-name{font-size:max(.75em,11px);line-height:1}
-#ammo{font-size:1.54em}
-#spare{color:#e3e8eb;font-size:.92em}
+#hud.driving :is(#fire,#aim,#crouch,#crawl,#reload,.slot,#frag,#heal,#jump,#sprint,#hint,#loading,#fuse){display:none!important}
+.slot{
+  bottom:var(--bottom);width:var(--slot-width);min-height:max(44px,2.55em);padding:.15em .25em;
+  font-size:clamp(13px,min(var(--slot-width)*.115,max(15px,3vmin)),21px);font-variant-numeric:tabular-nums;
+  gap:.34em;letter-spacing:.02em;white-space:nowrap;border:1px solid #c8d6de99
+}
+#swap,#primary.left-slot:not(.placed){left:calc(50% - 3px);translate:-100%}
+#primary{left:calc(50% + 3px)}
+.slot[aria-pressed=true]{border:2px solid var(--gold);background:#101d26f2}
+.slot[aria-pressed=true] .weapon{color:var(--gold)}
+.weapon{display:grid;justify-items:center;text-transform:uppercase;gap:1px;color:#d1dfe8}
+.weapon svg{width:min(3.15em,var(--slot-width)*.33);height:1.26em}
+.gun-name{font-size:max(.75em,11px);line-height:1;letter-spacing:.05em}
+.ammo{font-size:1.54em}
+.spare{color:#e3e8eb;font-size:.92em}
+.spare:empty{display:none}
+.slot.empty{border-style:dashed}
+.empty .ammo{font-size:.92em;text-transform:uppercase;color:#d1dfe8}
 /* The visor uses the player's saved positions and hit areas. */
 #hud.cyborg{
   --ice:#a2f3ff;--panel:#07192ce6;
@@ -153,11 +164,13 @@ body[data-screen=play] #tools{display:none}
 #hud.cyborg #hp:after{content:"%"}
 #hud.cyborg #health{border-color:#0b2136;background:#162f45}
 #hud.cyborg #health div{background:var(--ice)}
-#hud.cyborg #swap{gap:.38em;padding-inline:.7em;box-shadow:inset 0 2px #a2f3ff;pointer-events:none;cursor:default}
+#hud.cyborg #swap{width:auto;gap:.38em;padding-inline:.7em;box-shadow:inset 0 2px #a2f3ff;pointer-events:none;cursor:default}
+#hud.cyborg #swap:not(.placed){left:50%;translate:-50%}
+#hud.cyborg .weapon{color:var(--ice)}
 #hud.cyborg #swap:not(:focus-visible){clip-path:polygon(.8em 0,calc(100% - .8em) 0,100% .8em,100% 100%,0 100%,0 .8em)}
 #hud.cyborg #swap:enabled:hover{background:#163a50}
 #hud.cyborg #swap:disabled{opacity:var(--alpha,1)}
-#hud.cyborg :is(#aim,#crouch,#crawl,#reload,#frag,#heal,#jump,#sprint,#loading){display:none!important}
+#hud.cyborg :is(#primary,#aim,#crouch,#crawl,#reload,#frag,#heal,#jump,#sprint,#loading){display:none!important}
 #hud.cyborg :is(.round,#stick,#knob,#pause){border-color:#c3f2ffad}
 #hud.cyborg :is(.round,#stick):not(.held,:active,[aria-pressed=true],.ladder,#heal,#frag){background:#081d345e;color:#e1faff;box-shadow:inset 0 0 0 3px #0a233747}
 #hud.cyborg #fire:not(.held){color:var(--ice);border-color:var(--ice)}
@@ -227,7 +240,7 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
   body[data-screen=ending]:before{background:linear-gradient(90deg,#071622ed,#071622b8 39%,transparent 60%)}
 }
 @media(max-width:690px) and (orientation:landscape){
-  #swap{font-size:13px;padding-inline:.6em}
+  #reload:not(.placed){right:calc(var(--edge) + var(--u)*1.2)}
   #radio{width:39vw;white-space:normal;font-size:12px}
   #toast{font-size:12px}
   #loading{top:58%;font-size:12px}
@@ -267,13 +280,14 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
   #toast,#hint{left:var(--edge);top:calc(var(--top) + 5.5em);translate:none;font-size:clamp(12px,2vw,17px)}
   #vitals:has(#armor:not([hidden]))~#toast{top:calc(var(--top) + 8em)}
   #loading{top:56%}
-  #swap{font-size:13px;bottom:var(--bottom)}
+  #hud{--slot-width:min(156px,50vw - var(--edge) - 55px)}
+  .slot{font-size:clamp(13px,3.85vw,16px)}
   #stick{left:var(--edge);bottom:calc(var(--bottom) + 52px)}
   #crouch,#crawl{bottom:calc(var(--bottom) + var(--u)*2.8 + 52px)}
   #sprint{left:calc(var(--edge) + var(--u)*.715);bottom:calc(var(--bottom) + var(--u)*2.8 + 52px)}
   #crouch{left:calc(var(--edge) + var(--u)*1.95)}
   #crawl{left:calc(var(--edge) + var(--u)*3.15)}
-  #heal{right:var(--edge);width:44px}
+  #heal{left:auto;right:var(--edge);width:44px}
   #jump,#reload{bottom:calc(var(--bottom) + 52px)}
   #reload{right:calc(var(--edge) + var(--u)*1.6)}
   #fire{bottom:calc(var(--bottom) + var(--u)*1.18 + 52px);right:calc(var(--edge) + var(--u)*.46)}
@@ -305,6 +319,8 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
 @media(max-width:380px){
   #remaining{letter-spacing:.03em}
   #remaining svg{display:none}
+  .slot{gap:.2em;letter-spacing:0}
+  .gun-name{letter-spacing:0}
 }
 /* Translation percentages refer to the control itself, including changing readouts. */
 #hud>.placed{
@@ -405,12 +421,16 @@ dialog .action{justify-content:center;width:48%;font-size:1.33em}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 @media(orientation:landscape){
   #hud:has(#fire.placed) #vitals:not(.placed) #ally,#hud:not(.cyborg):has(#fire.placed) #vitals:not(.placed) #armor{
-    position:fixed;left:24vw;bottom:var(--bottom);font-size:clamp(11px,2vmin,16px);padding-inline:.3em
+    position:fixed;right:calc(50% + var(--slot-width) + 9px);bottom:var(--bottom);font-size:clamp(11px,min(2vmin,1.15vw),16px);padding-inline:.3em
   }
   #hud:has(#fire.placed) #vitals:not(.placed){filter:none}
   #hud:has(#fire.placed) #vitals:not(.placed) #ally{bottom:calc(var(--bottom) + 2em)}
   #radio:not(.placed){bottom:calc(var(--bottom) + max(52px,1.1 * var(--u)))}
   #editor:not(.pinned){left:44.7%}
+}
+@media(orientation:landscape) and (max-width:940px){
+  #hud:has(#fire.placed) #vitals:not(.placed) #ally,#hud:not(.cyborg):has(#fire.placed) #vitals:not(.placed) #armor{letter-spacing:.02em;max-width:5em}
+  #hud:has(#fire.placed) #vitals:not(.placed) #ally svg{display:none}
 }
 @media(orientation:landscape) and (max-width:759px){
   #editor:not(.pinned){left:46.7%}
@@ -803,9 +823,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l2-5h10l2 5m-15 0h16a1 1 0 0 1 1 1v5h-2v2h-2v-2H7v2H5v-2H3v-5a1 1 0 0 1 1-1Z"/><circle cx="7.5" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="16.5" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
         <span>Drive</span>
       </button>
-      <button id="swap" aria-label="Switch weapon">
-        <span class="weapon"><svg viewBox="0 0 60 24" aria-hidden="true"><use href="#pistol"/></svg><span id="gun-name">Pistol</span></span>
-        <span id="ammo">12</span><span id="spare">/ 48</span>
+      <button id="swap" class="slot" aria-label="Pistol" aria-keyshortcuts="1" aria-pressed="true">
+        <span class="weapon"><svg viewBox="0 0 60 24" aria-hidden="true"><use href="#pistol"/></svg><span class="gun-name" id="gun-name">Pistol</span></span>
+        <span class="ammo" id="ammo">12</span><span class="spare" id="spare">/ 48</span>
+      </button>
+      <button id="primary" class="slot" aria-label="Primary weapon" aria-keyshortcuts="2" aria-pressed="false">
+        <span class="weapon"><svg viewBox="0 0 60 24" aria-hidden="true"><use href="#rifle"/></svg><span class="gun-name">M4</span></span>
+        <span class="ammo">30</span><span class="spare">/ 120</span>
       </button>
       <div id="hint">Walk to a gold case to loot</div>
       <p id="loading" hidden>Reloading</p>
@@ -850,7 +874,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <dt>Fire</dt><dd>Bullet or F. Aim: sight or Q.</dd>
       <dt>Crouch</dt><dd>Tap or press C. Repeat to stand.</dd>
       <dt>Crawl</dt><dd>Tap or Z. Lean: slide sideways or hold J/L.</dd>
-      <dt>Loot</dt><dd>Walk to gold cases. Switch: gun or X.</dd>
+      <dt>Loot</dt><dd>Walk to gold cases. In Campaign, walk straight ahead for all three guns.</dd>
+      <dt>Weapons</dt><dd>Tap Pistol (1) or Primary (2). Tap Primary again to cycle. X cycles all guns.</dd>
       <dt>Reload</dt><dd>Tap the arrow or press R.</dd>
       <dt>Grenade</dt><dd>Hold grenade or G to aim. Release to throw.</dd>
       <dt>Heal</dt><dd>At 40 HP or less, tap Medkit or press H. You move slower for 3 seconds, then gain 50 HP.</dd>
@@ -2542,7 +2567,7 @@ function buildShop(o){
     }
   }
   const slabs=[],ramps=[],roof=id==='gonzaga-hardware'||id==='bays-center';
-  const lootSpots=lootKind?[{x:x+w*.16,y:0,z:z-l*.12,kind:lootKind}]:[];
+  const lootSpots=o.lootSpots??(lootKind?[{x:x+w*.16,y:0,z:z-l*.12,kind:lootKind}]:[]);
   if(floors>1){
     const a=x+.6,b=x1-1.75,c=z0+.5,d=c+2.2;
     const deck=(x0,z0,x1,z1)=>{
@@ -2629,7 +2654,12 @@ function city(){
   buildSari(65,62);
   buildHouse(-51,59);
   // Directly behind spawn along South Gonzaga St + BDO corner (enterable through to Downtown / Araneta Ave).
-  buildShop({id:'gonzaga-arcade',name:'Gonzaga Arcade',x:14,z:92,w:16,l:12,floors:2,wallColor:0xe0af78,trimColor:teal,awningColor:0xac3c23,doors:['n','s'],lootKind:'rifle'});
+  // Stagger the cases along the starting aisle, with the M4 at the far end.
+  buildShop({id:'gonzaga-arcade',name:'Gonzaga Arcade',x:14,z:92,w:16,l:12,floors:2,wallColor:0xe0af78,trimColor:teal,awningColor:0xac3c23,doors:['n','s'],lootSpots:[
+    {x:11.25,y:0,z:91.05,kind:'shotgun'},
+    {x:14.4,y:0,z:92.35,kind:'sniper'},
+    {x:17.3,y:0,z:90.4,kind:'rifle'}
+  ]});
   buildShop({id:'gonzaga-cafe',name:'Gonzaga Café',x:38,z:92,w:16,l:12,floors:2,wallColor:0xead8b8,trimColor:0x247764,awningColor:0xe99823,doors:['n','s','w'],lootKind:'medkit'});
   buildShop({id:'gonzaga-hardware',name:'Gonzaga Hardware',x:64,z:92,w:18,l:12,floors:2,wallColor:0xc7b299,trimColor:0x1f3b4d,awningColor:0x215471,doors:['n','s'],lootKind:'grenade'});
   buildShop({id:'bdo-gonzaga',name:'BDO Gonzaga',x:-26,z:89,w:18,l:12,floors:3,wallColor:0x436e9e,trimColor:limestone,awningColor:0x215471,doors:['n','s','e'],lootKind:'shotgun'});
@@ -3971,7 +4001,7 @@ function begin(mode=gameMode) {
   const pistol=gun('pistol');
   const start=gameMode==='zombies'?spawn:{x:7.5,z:93.2};
   player=Object.assign(actor('Wella',start.x,start.z,100),{
-    yaw:gameMode==='zombies'?0:.85,pitch:-.018,vel:0,gun:pistol,guns:[pistol],grenades:0,kits:0,stance:'stand',lean:0,
+    yaw:gameMode==='zombies'?0:1.3,pitch:-.018,vel:0,gun:pistol,guns:[pistol],primary:null,grenades:0,kits:0,stance:'stand',lean:0,
     reload:0,healing:0,kick:0,ads:0,shield:0,armor:0,switching:0,vx:0,vz:0,cyborg:0,spin:0,spool:0
   });
   romelo=null;
@@ -4011,7 +4041,7 @@ function begin(mode=gameMode) {
   if(level)for(const e of enemies){
     e.hp=e.maxHP=Math.round(e.maxHP*(1+.12*level));e.cool*=1-.12*level;
   }
-  const dogAt=petOffset(player,1.2,-1.5);
+  const dogAt=petOffset(player,1.2,gameMode==='zombies'?-1.5:-1);
   mission={mode:gameMode,wave:gameMode==='zombies'?1:0,difficulty,level,prep:0,best:bestWave(),rescued:0,
     time:0,kills:0,left:enemies.length,hit:0,heavyHit:0,headHit:0,hurt:0,side:0,started:null,finish:0,step:0,
     grace:gameMode==='zombies'?0:10,killer:null,
@@ -4257,6 +4287,7 @@ function scatterLoot(){
 }
 function equip(weapon){
   player.gun=weapon;
+  if(weapon.kind!=='pistol'&&!weapon.unlimited)player.primary=weapon;
   player.reload=0;
   player.switching=.37;
   player.ads=0;
@@ -4286,6 +4317,7 @@ function collect(kind){
   const found=gun(kind);
   player.guns.push(found);
   if(player.cyborg>0&&!found.unlimited){
+    player.primary=found;
     sound('click');
     tell(`${found.name} stored`);
     return;
@@ -4655,11 +4687,17 @@ function reload() {
     radio('loading');mission.reloadCall=mission.time+20;
   }
 }
-function swap() {
+function swap(slot) {
   const p=player;
   if(p.cyborg>0||mission.driving||p.switching>0)return;
-  if(p.guns.length===1){tell('Walk up to a gold case');return;}
-  equip(p.guns[(p.guns.indexOf(p.gun)+1)%p.guns.length]);
+  let next=p.guns[0];
+  if(slot!=='pistol'){
+    if(!p.primary){tell('Walk up to a gold case');return;}
+    const guns=slot==='primary'?['rifle','sniper','shotgun'].map(k=>p.guns.find(g=>g.kind===k)).filter(Boolean):p.guns;
+    const i=guns.indexOf(p.gun);
+    next=i<0?p.primary:guns[(i+1)%guns.length];
+  }
+  if(next!==p.gun)equip(next);
 }
 function ladderAt(p){
   if(p.climbing)return p.climbing;
@@ -5054,7 +5092,7 @@ function stepPlayer(dt) {
     p.cyborg=Math.max(0,p.cyborg-dt);
     if(!p.cyborg){
       p.guns=p.guns.filter(g=>!g.unlimited);
-      if(p.gun.unlimited)equip(p.guns[p.guns.length-1]);
+      if(p.gun.unlimited)equip(p.primary||p.guns[0]);
       p.spin=p.spool=0;
       tell('Cyborg suit offline',2.2);
       sound('down');
@@ -5549,7 +5587,7 @@ function simulate(dt) {
 'use strict';
 const hudLayout=(()=>{
   const names={fire:'Fire',stick:'Joystick',sprint:'Sprint',aim:'Aim',jump:'Jump',crouch:'Crouch',crawl:'Crawl / lean',reload:'Reload',frag:'Grenade',heal:'Heal',
-    swap:'Weapon',pause:'Pause',vitals:'Health',remaining:'Hostiles',radar:'Radar',toast:'Alerts',radio:'Radio'};
+    swap:'Pistol',primary:'Primary weapon',pause:'Pause',vitals:'Health',remaining:'Hostiles',radar:'Radar',toast:'Alerts',radio:'Radio'};
   const ids=Object.keys(names),key='protect-wella.hud.v1';
   const field=$('hud'),preview=field.cloneNode(true),dialog=$('help'),panel=$('editor');
   const piece=$('piece'),size=$('size'),opacity=$('opacity'),hold=$('hold-aim'),note=$('edit-note');
@@ -5598,7 +5636,7 @@ const hudLayout=(()=>{
       stick:[x,y/h,stickScale],
       aim:[aimX,aimY,aimScale],jump:[compact?.918:Math.min(.649,aimX-u*1.92/w),Math.max(.337,aimY),100],
       crouch:[compact?.735:aimX-u/w,lower,100],crawl:[compact?.836:aimX+.55*u/w,lower+.03,100],
-      reload:[.832,.908,100],heal:[Math.max(.636,.5+(compact?98:110)/w),1-(u/2+Math.max(14,.04*h))/h,100],
+      reload:[.832,.908,100],
       frag:[.936,.72,100]
     };
   }
@@ -5617,6 +5655,8 @@ const hudLayout=(()=>{
     if(id==='sprint'){
       const stickRect=$('stick').getBoundingClientRect();
       if(!stickRect.width)return;
+      const nearSlots=stickRect.right<innerWidth/2&&stickRect.bottom>innerHeight*.8;
+      $('hud').style.setProperty('--stick-right',(nearSlots?stickRect.right:0)+'px');
       const sZoom=(current().sprint?.[1]??100)/100;
       const {u,half,minGap,maxGap}=sprintMetrics(stickRect,sZoom);
       const gap=clamp((current().sprint?.[0]??defaultGap(u))*u,minGap,maxGap);
@@ -5637,6 +5677,9 @@ const hudLayout=(()=>{
     preset=landscapePreset();
     input.cameraSpeed=saved.camera/100;
     input.aimSpeed=saved.aim/100;
+    // A saved single weapon button may already occupy the right slot.
+    const pistol=current().swap;
+    $('primary').classList.toggle('left-slot',pistol?.[0]>.5&&pistol[1]>.75);
     for(const id of ids)place(id);
     place('hint');
     if(draft){
@@ -5834,7 +5877,7 @@ const hudLayout=(()=>{
     $('hint').hidden=true;
     $('frags').textContent='2';
     $('kits').textContent='1';
-    $('toast').textContent='Shotgun equipped';
+    $('toast').textContent='M4 equipped';
     $('radio').lastChild.textContent=lines.guard[0][1];
     for(const id of ids){
       const el=$(id);
@@ -6166,7 +6209,7 @@ $('fire').onclick=e=>{
 function updateSprint(){
   input.sprint=!(player?.cyborg>0)&&(stickId!==null?onSprint:keys.has('ShiftLeft')||keys.has('ShiftRight'));
 }
-for(const [id,action] of Object.entries({reload,jump,swap,heal,drive:interact,crouch:()=>stance('crouch')})){
+for(const [id,action] of Object.entries({reload,jump,swap:()=>swap('pistol'),primary:()=>swap('primary'),heal,drive:interact,crouch:()=>stance('crouch')})){
   $(id).onpointerdown=e=>{if(e.button===0&&playable())action();};
   $(id).onclick=e=>{if(!e.detail&&playable())action();};
 }
@@ -6192,6 +6235,8 @@ window.addEventListener('keydown',e=>{
   keys.add(e.code);
   if(e.repeat)return;
   if(e.code==='KeyQ')pressAction('aim',e.code);
+  if(e.code==='Digit1')swap('pistol');
+  if(e.code==='Digit2')swap('primary');
   if(e.code==='KeyX')swap();
   if(e.code==='KeyR')reload();
   if(e.code==='KeyG')pressAction('frag',e.code);
@@ -6986,8 +7031,11 @@ function drawHud() {
     if(!loc||loc[0]<22||loc[0]>cssWidth-22||loc[1]<y*.5||loc[1]>y*1.55)continue;
     const [u,v,depth]=loc;
     if(allyTop&&depth>allyTop[2]&&abs(u-allyTop[0])<.5*y*viewY/allyTop[2]+font*2.5)continue;
-    if(abs(u-x)<54&&abs(v-y)<34||!sees(p,{...l,y:(l.y||0)-.86}))continue;
-    tag(lootName(l.kind).toUpperCase(),clamp(u,font*2.45,cssWidth-font*2.45),v,l.kind==='medkit'?'#6bffc1':'#ffcf4d',font);
+    const centered=abs(u-x)<54&&abs(v-y)<34;
+    if(centered&&!m.grace||!sees(p,{...l,y:(l.y||0)-.86}))continue;
+    // Keep all three starting labels visible without covering the crosshair.
+    const labelY=m.grace&&cssWidth<cssHeight&&cssHeight<=620?Math.min(v,y-22):centered?y+font+22:v;
+    tag(lootName(l.kind).toUpperCase(),clamp(u,font*2.45,cssWidth-font*2.45),labelY,l.kind==='medkit'?'#6bffc1':'#ffcf4d',font);
   }
   if(m.drop){
     const d=m.drop,screen=project([d.x,Math.min(6,d.y+2.1),d.z]);
@@ -7139,14 +7187,26 @@ function drawHud() {
     text(jumpButton.lastChild,action);
   }
   const locked=p.cyborg>0,unlimited=!!p.gun.unlimited;
-  text($('ammo'),unlimited?'∞':p.gun.ammo);
-  text($('spare'),unlimited?'UNLIMITED':'/ '+p.gun.reserve);
-  text($('gun-name'),p.gun.name);
+  function showSlot(id,g){
+    const button=$(id),active=g===p.gun;
+    const label=!g?'Primary empty. Walk up to a gold case':g.unlimited?'Gatling, unlimited ammo':
+      `${g.name}, ${g.ammo} loaded, ${g.reserve} in reserve${id==='primary'&&active&&p.guns.length>2?'. Tap to cycle':''}`;
+    button.disabled=locked;
+    if(button.getAttribute('aria-pressed')!==String(active))button.setAttribute('aria-pressed',active);
+    if(button.getAttribute('aria-label')===label)return;
+    button.setAttribute('aria-label',label);
+    button.classList.toggle('empty',!g);
+    button.querySelector('use').setAttribute('href','#'+(g?.kind??'rifle'));
+    text(button.querySelector('.gun-name'),g?.name??'Primary');
+    text(button.querySelector('.ammo'),!g?'Empty':g.unlimited?'∞':g.ammo);
+    text(button.querySelector('.spare'),!g?'':g.unlimited?'UNLIMITED':'/ '+g.reserve);
+  }
+  showSlot('swap',locked?p.gun:p.guns[0]);
+  showSlot('primary',p.primary);
   $('reload').disabled=locked||unlimited;
   $('aim').disabled=locked;
   $('jump').disabled=locked;
   $('sprint').disabled=locked;
-  $('swap').disabled=locked;
   for(const stance of ['crouch','crawl']){
     $(stance).setAttribute('aria-pressed',String(p.stance===stance));
     $(stance).disabled=locked||!!p.climbing;
@@ -7176,11 +7236,6 @@ function drawHud() {
     text($('frags'),p.grenades);
     $('frag').setAttribute('aria-label',`Hold to aim grenade, release to throw, ${p.grenades} left`);
   }
-  const gunIcon=$('swap').querySelector('use');
-  const icon='#'+p.gun.kind;
-  if(gunIcon.getAttribute('href')!==icon)gunIcon.setAttribute('href',icon);
-  const weaponLabel=locked?`${p.gun.name} unlimited ammo`:unlimited?`${p.gun.name} unlimited ammo · Switch weapon`:`${p.gun.name} ${p.gun.ammo} / ${p.gun.reserve} · Switch weapon`;
-  if($('swap').getAttribute('aria-label')!==weaponLabel)$('swap').setAttribute('aria-label',weaponLabel);
   $('aim').setAttribute('aria-pressed',String(input.aim));
   $('loading').hidden=!p.reload||unlimited;
   $('hint').hidden=m.time>3.8||input.shoot||!!p.reload||!!m.toastTime||p.guns.length>1||!!p.grenades;

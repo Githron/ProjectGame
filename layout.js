@@ -1,7 +1,7 @@
 'use strict';
 const hudLayout=(()=>{
   const names={fire:'Fire',stick:'Joystick',sprint:'Sprint',aim:'Aim',jump:'Jump',crouch:'Crouch',crawl:'Crawl / lean',reload:'Reload',frag:'Grenade',heal:'Heal',
-    swap:'Weapon',pause:'Pause',vitals:'Health',remaining:'Hostiles',radar:'Radar',toast:'Alerts',radio:'Radio'};
+    swap:'Pistol',primary:'Primary weapon',pause:'Pause',vitals:'Health',remaining:'Hostiles',radar:'Radar',toast:'Alerts',radio:'Radio'};
   const ids=Object.keys(names),key='protect-wella.hud.v1';
   const field=$('hud'),preview=field.cloneNode(true),dialog=$('help'),panel=$('editor');
   const piece=$('piece'),size=$('size'),opacity=$('opacity'),hold=$('hold-aim'),note=$('edit-note');
@@ -50,7 +50,7 @@ const hudLayout=(()=>{
       stick:[x,y/h,stickScale],
       aim:[aimX,aimY,aimScale],jump:[compact?.918:Math.min(.649,aimX-u*1.92/w),Math.max(.337,aimY),100],
       crouch:[compact?.735:aimX-u/w,lower,100],crawl:[compact?.836:aimX+.55*u/w,lower+.03,100],
-      reload:[.832,.908,100],heal:[Math.max(.636,.5+(compact?98:110)/w),1-(u/2+Math.max(14,.04*h))/h,100],
+      reload:[.832,.908,100],
       frag:[.936,.72,100]
     };
   }
@@ -69,6 +69,8 @@ const hudLayout=(()=>{
     if(id==='sprint'){
       const stickRect=$('stick').getBoundingClientRect();
       if(!stickRect.width)return;
+      const nearSlots=stickRect.right<innerWidth/2&&stickRect.bottom>innerHeight*.8;
+      $('hud').style.setProperty('--stick-right',(nearSlots?stickRect.right:0)+'px');
       const sZoom=(current().sprint?.[1]??100)/100;
       const {u,half,minGap,maxGap}=sprintMetrics(stickRect,sZoom);
       const gap=clamp((current().sprint?.[0]??defaultGap(u))*u,minGap,maxGap);
@@ -89,6 +91,9 @@ const hudLayout=(()=>{
     preset=landscapePreset();
     input.cameraSpeed=saved.camera/100;
     input.aimSpeed=saved.aim/100;
+    // A saved single weapon button may already occupy the right slot.
+    const pistol=current().swap;
+    $('primary').classList.toggle('left-slot',pistol?.[0]>.5&&pistol[1]>.75);
     for(const id of ids)place(id);
     place('hint');
     if(draft){
@@ -286,7 +291,7 @@ const hudLayout=(()=>{
     $('hint').hidden=true;
     $('frags').textContent='2';
     $('kits').textContent='1';
-    $('toast').textContent='Shotgun equipped';
+    $('toast').textContent='M4 equipped';
     $('radio').lastChild.textContent=lines.guard[0][1];
     for(const id of ids){
       const el=$(id);

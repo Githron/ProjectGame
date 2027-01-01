@@ -803,7 +803,7 @@ function buildShop(o){
     }
   }
   const slabs=[],ramps=[],roof=id==='gonzaga-hardware'||id==='bays-center';
-  const lootSpots=lootKind?[{x:x+w*.16,y:0,z:z-l*.12,kind:lootKind}]:[];
+  const lootSpots=o.lootSpots??(lootKind?[{x:x+w*.16,y:0,z:z-l*.12,kind:lootKind}]:[]);
   if(floors>1){
     const a=x+.6,b=x1-1.75,c=z0+.5,d=c+2.2;
     const deck=(x0,z0,x1,z1)=>{
@@ -890,7 +890,12 @@ function city(){
   buildSari(65,62);
   buildHouse(-51,59);
   // Directly behind spawn along South Gonzaga St + BDO corner (enterable through to Downtown / Araneta Ave).
-  buildShop({id:'gonzaga-arcade',name:'Gonzaga Arcade',x:14,z:92,w:16,l:12,floors:2,wallColor:0xe0af78,trimColor:teal,awningColor:0xac3c23,doors:['n','s'],lootKind:'rifle'});
+  // Stagger the cases along the starting aisle, with the M4 at the far end.
+  buildShop({id:'gonzaga-arcade',name:'Gonzaga Arcade',x:14,z:92,w:16,l:12,floors:2,wallColor:0xe0af78,trimColor:teal,awningColor:0xac3c23,doors:['n','s'],lootSpots:[
+    {x:11.25,y:0,z:91.05,kind:'shotgun'},
+    {x:14.4,y:0,z:92.35,kind:'sniper'},
+    {x:17.3,y:0,z:90.4,kind:'rifle'}
+  ]});
   buildShop({id:'gonzaga-cafe',name:'Gonzaga Café',x:38,z:92,w:16,l:12,floors:2,wallColor:0xead8b8,trimColor:0x247764,awningColor:0xe99823,doors:['n','s','w'],lootKind:'medkit'});
   buildShop({id:'gonzaga-hardware',name:'Gonzaga Hardware',x:64,z:92,w:18,l:12,floors:2,wallColor:0xc7b299,trimColor:0x1f3b4d,awningColor:0x215471,doors:['n','s'],lootKind:'grenade'});
   buildShop({id:'bdo-gonzaga',name:'BDO Gonzaga',x:-26,z:89,w:18,l:12,floors:3,wallColor:0x436e9e,trimColor:limestone,awningColor:0x215471,doors:['n','s','e'],lootKind:'shotgun'});

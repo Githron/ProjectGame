@@ -281,7 +281,7 @@ $('fire').onclick=e=>{
 function updateSprint(){
   input.sprint=!(player?.cyborg>0)&&(stickId!==null?onSprint:keys.has('ShiftLeft')||keys.has('ShiftRight'));
 }
-for(const [id,action] of Object.entries({reload,jump,swap,heal,drive:interact,crouch:()=>stance('crouch')})){
+for(const [id,action] of Object.entries({reload,jump,swap:()=>swap('pistol'),primary:()=>swap('primary'),heal,drive:interact,crouch:()=>stance('crouch')})){
   $(id).onpointerdown=e=>{if(e.button===0&&playable())action();};
   $(id).onclick=e=>{if(!e.detail&&playable())action();};
 }
@@ -307,6 +307,8 @@ window.addEventListener('keydown',e=>{
   keys.add(e.code);
   if(e.repeat)return;
   if(e.code==='KeyQ')pressAction('aim',e.code);
+  if(e.code==='Digit1')swap('pistol');
+  if(e.code==='Digit2')swap('primary');
   if(e.code==='KeyX')swap();
   if(e.code==='KeyR')reload();
   if(e.code==='KeyG')pressAction('frag',e.code);
@@ -1101,8 +1103,11 @@ function drawHud() {
     if(!loc||loc[0]<22||loc[0]>cssWidth-22||loc[1]<y*.5||loc[1]>y*1.55)continue;
     const [u,v,depth]=loc;
     if(allyTop&&depth>allyTop[2]&&abs(u-allyTop[0])<.5*y*viewY/allyTop[2]+font*2.5)continue;
-    if(abs(u-x)<54&&abs(v-y)<34||!sees(p,{...l,y:(l.y||0)-.86}))continue;
-    tag(lootName(l.kind).toUpperCase(),clamp(u,font*2.45,cssWidth-font*2.45),v,l.kind==='medkit'?'#6bffc1':'#ffcf4d',font);
+    const centered=abs(u-x)<54&&abs(v-y)<34;
+    if(centered&&!m.grace||!sees(p,{...l,y:(l.y||0)-.86}))continue;
+    // Keep all three starting labels visible without covering the crosshair.
+    const labelY=m.grace&&cssWidth<cssHeight&&cssHeight<=620?Math.min(v,y-22):centered?y+font+22:v;
+    tag(lootName(l.kind).toUpperCase(),clamp(u,font*2.45,cssWidth-font*2.45),labelY,l.kind==='medkit'?'#6bffc1':'#ffcf4d',font);
   }
   if(m.drop){
     const d=m.drop,screen=project([d.x,Math.min(6,d.y+2.1),d.z]);
@@ -1254,14 +1259,26 @@ function drawHud() {
     text(jumpButton.lastChild,action);
   }
   const locked=p.cyborg>0,unlimited=!!p.gun.unlimited;
-  text($('ammo'),unlimited?'∞':p.gun.ammo);
-  text($('spare'),unlimited?'UNLIMITED':'/ '+p.gun.reserve);
-  text($('gun-name'),p.gun.name);
+  function showSlot(id,g){
+    const button=$(id),active=g===p.gun;
+    const label=!g?'Primary empty. Walk up to a gold case':g.unlimited?'Gatling, unlimited ammo':
+      `${g.name}, ${g.ammo} loaded, ${g.reserve} in reserve${id==='primary'&&active&&p.guns.length>2?'. Tap to cycle':''}`;
+    button.disabled=locked;
+    if(button.getAttribute('aria-pressed')!==String(active))button.setAttribute('aria-pressed',active);
+    if(button.getAttribute('aria-label')===label)return;
+    button.setAttribute('aria-label',label);
+    button.classList.toggle('empty',!g);
+    button.querySelector('use').setAttribute('href','#'+(g?.kind??'rifle'));
+    text(button.querySelector('.gun-name'),g?.name??'Primary');
+    text(button.querySelector('.ammo'),!g?'Empty':g.unlimited?'∞':g.ammo);
+    text(button.querySelector('.spare'),!g?'':g.unlimited?'UNLIMITED':'/ '+g.reserve);
+  }
+  showSlot('swap',locked?p.gun:p.guns[0]);
+  showSlot('primary',p.primary);
   $('reload').disabled=locked||unlimited;
   $('aim').disabled=locked;
   $('jump').disabled=locked;
   $('sprint').disabled=locked;
-  $('swap').disabled=locked;
   for(const stance of ['crouch','crawl']){
     $(stance).setAttribute('aria-pressed',String(p.stance===stance));
     $(stance).disabled=locked||!!p.climbing;
@@ -1291,11 +1308,6 @@ function drawHud() {
     text($('frags'),p.grenades);
     $('frag').setAttribute('aria-label',`Hold to aim grenade, release to throw, ${p.grenades} left`);
   }
-  const gunIcon=$('swap').querySelector('use');
-  const icon='#'+p.gun.kind;
-  if(gunIcon.getAttribute('href')!==icon)gunIcon.setAttribute('href',icon);
-  const weaponLabel=locked?`${p.gun.name} unlimited ammo`:unlimited?`${p.gun.name} unlimited ammo · Switch weapon`:`${p.gun.name} ${p.gun.ammo} / ${p.gun.reserve} · Switch weapon`;
-  if($('swap').getAttribute('aria-label')!==weaponLabel)$('swap').setAttribute('aria-label',weaponLabel);
   $('aim').setAttribute('aria-pressed',String(input.aim));
   $('loading').hidden=!p.reload||unlimited;
   $('hint').hidden=m.time>3.8||input.shoot||!!p.reload||!!m.toastTime||p.guns.length>1||!!p.grenades;

@@ -366,7 +366,7 @@ function begin(mode=gameMode) {
   const pistol=gun('pistol');
   const start=gameMode==='zombies'?spawn:{x:7.5,z:93.2};
   player=Object.assign(actor('Wella',start.x,start.z,100),{
-    yaw:gameMode==='zombies'?0:.85,pitch:-.018,vel:0,gun:pistol,guns:[pistol],grenades:0,kits:0,stance:'stand',lean:0,
+    yaw:gameMode==='zombies'?0:1.3,pitch:-.018,vel:0,gun:pistol,guns:[pistol],primary:null,grenades:0,kits:0,stance:'stand',lean:0,
     reload:0,healing:0,kick:0,ads:0,shield:0,armor:0,switching:0,vx:0,vz:0,cyborg:0,spin:0,spool:0
   });
   romelo=null;
@@ -406,7 +406,7 @@ function begin(mode=gameMode) {
   if(level)for(const e of enemies){
     e.hp=e.maxHP=Math.round(e.maxHP*(1+.12*level));e.cool*=1-.12*level;
   }
-  const dogAt=petOffset(player,1.2,-1.5);
+  const dogAt=petOffset(player,1.2,gameMode==='zombies'?-1.5:-1);
   mission={mode:gameMode,wave:gameMode==='zombies'?1:0,difficulty,level,prep:0,best:bestWave(),rescued:0,
     time:0,kills:0,left:enemies.length,hit:0,heavyHit:0,headHit:0,hurt:0,side:0,started:null,finish:0,step:0,
     grace:gameMode==='zombies'?0:10,killer:null,
@@ -652,6 +652,7 @@ function scatterLoot(){
 }
 function equip(weapon){
   player.gun=weapon;
+  if(weapon.kind!=='pistol'&&!weapon.unlimited)player.primary=weapon;
   player.reload=0;
   player.switching=.37;
   player.ads=0;
@@ -681,6 +682,7 @@ function collect(kind){
   const found=gun(kind);
   player.guns.push(found);
   if(player.cyborg>0&&!found.unlimited){
+    player.primary=found;
     sound('click');
     tell(`${found.name} stored`);
     return;
@@ -1050,11 +1052,17 @@ function reload() {
     radio('loading');mission.reloadCall=mission.time+20;
   }
 }
-function swap() {
+function swap(slot) {
   const p=player;
   if(p.cyborg>0||mission.driving||p.switching>0)return;
-  if(p.guns.length===1){tell('Walk up to a gold case');return;}
-  equip(p.guns[(p.guns.indexOf(p.gun)+1)%p.guns.length]);
+  let next=p.guns[0];
+  if(slot!=='pistol'){
+    if(!p.primary){tell('Walk up to a gold case');return;}
+    const guns=slot==='primary'?['rifle','sniper','shotgun'].map(k=>p.guns.find(g=>g.kind===k)).filter(Boolean):p.guns;
+    const i=guns.indexOf(p.gun);
+    next=i<0?p.primary:guns[(i+1)%guns.length];
+  }
+  if(next!==p.gun)equip(next);
 }
 function ladderAt(p){
   if(p.climbing)return p.climbing;
@@ -1449,7 +1457,7 @@ function stepPlayer(dt) {
     p.cyborg=Math.max(0,p.cyborg-dt);
     if(!p.cyborg){
       p.guns=p.guns.filter(g=>!g.unlimited);
-      if(p.gun.unlimited)equip(p.guns[p.guns.length-1]);
+      if(p.gun.unlimited)equip(p.primary||p.guns[0]);
       p.spin=p.spool=0;
       tell('Cyborg suit offline',2.2);
       sound('down');
