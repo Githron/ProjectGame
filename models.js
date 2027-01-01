@@ -1,9 +1,85 @@
 'use strict';
-const carbon=0x152029, steel=0x384852, strap=0x322e2b,brass=0xe99a32;
+const carbon=0x152029,steel=finish(0x394650,mat.metal),strap=finish(0x362f27,mat.fabric),brass=finish(0xd39037,mat.metal);
+
+// Each forearm carries a fixed breech and a rotating six-barrel cluster.
+function gatling(t,side,spin,size) {
+  const dark=0x101a27,alloy=finish(0x566c82,mat.metal),rim=finish(0x879aaa,mat.metal),light=0x181eeff;
+  const drum=(z,length,r,c,end=r,caps=false)=>tube(point(t,0,0,z),point(t,0,0,z-length),r*size,end*size,c,12,caps);
+  const rotor=frame(t,0,0,0,0,0,side*spin);
+  const shine=mul(sub(t[2],mul(t[1],side)),.021),edge=mul(add(t[2],mul(t[1],side)),.0035);
+  drum(-.085,.68,.045,dark);
+  for(let i=0;i<6;i++){
+    const a=i*TAU/6,x=cos(a)*.076,y=sin(a)*.076;
+    tube(point(rotor,x,y,-.09),point(rotor,x,y,-.81),.029*size,.029*size,i%2?alloy:steel,8,false);
+    // Keep the reflection on the inward-facing edge as each barrel rolls past.
+    const back=add(point(rotor,x,y,-.255),shine),front=add(point(rotor,x,y,-.62),shine);
+    face(sub(back,edge),add(back,edge),add(front,edge),i%2?0x1acc1cf:0x175889d,sub(front,edge));
+    tube(point(rotor,x,y,-.15),point(rotor,x,y,-.268),.035*size,.031*size,dark,8,false);
+    tube(point(rotor,x,y,-.238),point(rotor,x,y,-.25),.036*size,.036*size,alloy,8,false);
+    const lug=frame(rotor,x,y,-.69,0,0,a);
+    box(lug,.049,0,0,.026,.05,.073,dark);
+    box(lug,.064,0,.012,.005,.032,.029,i%3?rim:light);
+  }
+  // Stepped steel collars leave the long, moving section of the tubes exposed.
+  for(const z of [-.07,-.62]){
+    drum(z,.026,.109,dark,.121,true);
+    drum(z-.026,.092,.122,dark);
+    drum(z-.034,.064,.124,steel);
+    drum(z-.038,.009,.125,rim);
+    drum(z-.112,.017,.123,alloy,.108,true);
+  }
+  drum(-.753,.017,.111,brass);
+  drum(-.77,.035,.116,dark,.105);
+  drum(.25,.32,.161,dark,.161,true);
+  drum(.09,.13,.17,steel);
+  drum(-.04,.022,.17,alloy,.155);
+  const block=(x,y,z,w,h,d,c)=>box(t,side*x,y,z,w,h,d,c);
+  block(0,-.107,.119,.31,.24,.36,carbon);
+  block(0,.142,.112,.18,.049,.31,alloy);
+  block(0,.17,.104,.14,.015,.284,dark);
+  for(let j=0;j<5;j++)block(0,.182,-.014+j*.046,.15,.014,.024,steel);
+  const plate=frame(t,-side*.12,.104,.112,0,0,side*.79);
+  box(plate,0,0,0,.116,.05,.326,alloy);
+  box(plate,0,.027,.012,.086,.012,.264,dark);
+  box(plate,0,.035,-.044,.018,.006,.105,light);
+  box(plate,0,.035,.026,.018,.006,.014,light);
+  for(let i=0;i<3;i++)box(plate,0,.035,.063+i*.027,.058,.006,.014,brass);
+  block(-.158,-.016,.13,.07,.134,.37,steel);
+  block(-.198,-.02,.126,.016,.085,.316,dark);
+  for(let i=0;i<5;i++)block(-.207,-.02,.007+i*.056,.014,.065,.025,alloy);
+  block(-.12,-.182,.13,.26,.124,.39,finish(0x2e4157,mat.paint));
+  block(-.205,-.124,.146,.112,.041,.344,alloy);
+  block(-.21,-.1,.146,.08,.01,.311,carbon);
+  block(-.21,-.094,.098,.024,.004,.17,light);
+}
+
+function suitMount(aspect){
+  const x=aspect*.21;
+  tube([-x,-.292,-.5],[x,-.292,-.5],.039,.039,steel,10);
+  for(const s of [-1,1]){
+    const t=frame(world,s*x,-.292,-.5,0,0,s*.18);
+    box(t,0,0,0,.095,.106,.11,steel);
+    box(t,0,.051,0,.071,.014,.095,carbon);
+    box(t,0,.059,0,.043,.005,.083,0x7890a4);
+    for(let i=0;i<3;i++){
+      const dx=-s*(.06+i*.014)*Math.min(1,aspect);
+      tube(point(t,dx,0,0),point(t,dx-s*.008,0,0),.043,.043,carbon,8,false);
+    }
+    const wing=frame(world,s*.48*x,-.262,-.508,0,0,-s*.38);
+    box(wing,0,0,0,.24*x,.056,.103,steel);
+    box(wing,0,.031,0,.13*x,.009,.088,carbon);
+    box(wing,0,.036,-.014,.04*x,.003,.036,0x181eeff);
+  }
+  box(world,0,-.296,-.5,x,.105,.115,carbon);
+  box(world,0,-.244,-.51,.76*x,.026,.093,steel);
+  box(world,0,-.232,-.505,.66*x,.012,.057,carbon);
+  box(world,0,-.232,-.54,.71*x,.009,.016,0x72879a);
+  for(let i=-3;i<=3;i++)box(world,i*x*.087,-.225,-.515,.058*x,.004,.022,steel);
+}
 
 function weapon(t,kind,detail=false) {
   const pistol=kind==='pistol',sniper=kind==='sniper',shotgun=kind==='shotgun';
-  const color=sniper?0x687659:0x3d4a50;
+  const color=finish(sniper?0x687659:0x384349,mat.metal);
   const length=pistol?.19:sniper?.86:shotgun?.77:.59;
   const block=(x,y,z,w,h,d,c)=>box(t,x,y,z,w,h,d,c);
   const pipe=(y,z,l,r,c)=>tube(point(t,0,y,z),point(t,0,y,z-l),r,r,c,10);
@@ -11,24 +87,42 @@ function weapon(t,kind,detail=false) {
   box(grip,0,0,0,.052,.16,.073,carbon);
   if(pistol) {
     block(0,0,-.044,.064,.074,.26,steel);
-    block(0,.033,-.044,.065,.018,.26,carbon);
-    block(0,-.029,-.044,.067,.018,.26,0xa96c32);
+    block(0,.033,-.044,.054,.018,.26,finish(0x252e35,mat.metal));
+    block(0,-.029,-.044,.067,.018,.26,0x6e523b);
     for(const a of [-1,1])block(a*.019,.052,.064,.013,.022,.03,black);
     block(0,.052,-.156,.012,.024,.016,0x1ffce68);
     pipe(.01,-.17,.02,.019,black);
-    if(detail)for(let i=0;i<8;i++)block(0,.009,.06-i*.009,.066,.047,.004,carbon);
+    if(detail){
+      for(let i=0;i<8;i++)box(frame(t,0,.009,.06-i*.009,0,.18),0,0,0,.067,.047,.004,carbon);
+      for(const s of [-1,1]){
+        block(.019*s,.052,.0795,.006,.006,.002,0x1d5fff1);
+        box(frame(t,.029*s,.039,-.044,0,0,-s*.79),0,0,0,.008,.004,.258,steel);
+        block(.024*s,.042,-.044,.0015,.0015,.254,chrome);
+        block(.032*s,.004,-.1,.003,.008,.093,carbon);
+        block(.033*s,-.016,.017,.004,.01,.044,steel);
+        for(let i=0;i<4;i++)block(.033*s,.013,-.098-i*.01,.002,.018,.005,black);
+      }
+      block(0,.043,-.036,.048,.004,.076,black);
+      block(.006,.046,-.036,.031,.003,.059,steel);
+      block(-.012,.046,-.037,.005,.003,.054,brass);
+      block(0,.044,.045,.055,.007,.056,carbon);
+      block(0,.004,.088,.046,.049,.006,carbon);
+      block(0,.004,.092,.035,.037,.004,steel);
+      for(let i=0;i<4;i++)block(0,-.01+i*.008,.095,.026,.003,.002,black);
+    }
   } else if(shotgun) {
     block(0,0,0,.084,.105,.31,steel);
     block(0,-.04,.235,.076,.117,.23,wood);
     block(0,-.046,.352,.081,.134,.028,carbon);
-    pipe(.034,-.12,.65,.028,carbon);
+    pipe(.034,-.12,.65,.028,finish(0x212a32,mat.metal));
     pipe(-.031,-.12,.54,.024,steel);
     block(0,-.035,-.325,.092,.076,.244,wood);
     for(let i=0;i<9;i++)block(0,-.035,-.222-.025*i,.095,.079,.012,0x4e2b1c);
     for(let i=0;i<4;i++){
-      barrel(t,.055,0,.066-.041*i,.018,.097,0xc73c24);
-      barrel(t,.055,.05,.066-.041*i,.019,.018,brass);
+      barrel(t,-.055,0,.066-.041*i,.018,.097,0xc73c24);
+      barrel(t,-.055,.05,.066-.041*i,.019,.018,brass);
     }
+    if(detail)for(const z of [-.21,-.46,-.66])pipe(.034,z,.023,.031,steel);
     block(0,.075,-.725,.013,.03,.028,0x1ff8d19);
     block(0,.056,.101,.074,.018,.04,black);
   } else {
@@ -51,6 +145,7 @@ function weapon(t,kind,detail=false) {
         block(.042*s,.011,.006,.011,.021,.108,carbon);
         block(.048*s,.011,-.025,.012,.016,.039,brass);
         block(.04*s,-.013,.065,.009,.006,.058,0xb8c1b7);
+        for(const z of [.061,-.122])tube(point(t,s*.04,.016,z),point(t,s*.046,.016,z),.008,.008,steel,6);
       }
       block(0,.033,.146,.115,.019,.028,steel);
       for(let i=0;i<4;i++)block(0,.016,-length+.02+i*.014,.049,.009,.006,0x536270);
@@ -67,7 +162,15 @@ function weapon(t,kind,detail=false) {
       block(0,.083,-.36,.012,.05,.016,black);
       if(detail) {
         block(0,.086,.062,.042,.007,.016,0x1ff9d23);
-        for(const a of [-1,1])block(a*.042,.12,.056,.01,.071,.006,carbon);
+        for(const a of [-1,1]){
+          box(frame(t,a*.031,.16,.028,0,0,a*.78),0,0,0,.03,.009,.05,steel);
+          block(a*.042,.12,.056,.01,.071,.006,carbon);
+          block(a*.042,.138,.06,.006,.011,.004,0x1e6dfb0);
+          block(a*.047,.1,.027,.017,.036,.044,carbon);
+          tube(point(t,a*.054,.1,.027),point(t,a*.059,.1,.027),.012,.012,steel,8);
+        }
+        block(0,.171,.057,.095,.009,.008,0x607077);
+        block(0,.106,-.35,.008,.009,.005,0x1ff9954);
       }
     }
   }
@@ -123,12 +226,30 @@ function burst(t,pos,scale) {
   }
 }
 
-// Pose in local space. Hero models get extra seams, webbing and equipment.
-function soldier(t,role,phase,stride,clock,pose='fight',flash=false) {
+// At long range keep the moving silhouette, team markings and flash, not tiny fittings.
+function distantSoldier(t,e){
+  const ally=e.role==='Ron',elite=e.role==='elite';
+  const suit=ally?0x305445:elite?0x343140:0x4a3530;
+  const trim=ally?0x12e1a4:0xdf2614;
+  for(const s of [-1,1]){
+    const leg=frame(t,s*.14,.9,0,0,s*sin(e.phase)*e.stride*.44);
+    box(leg,0,-.44,0,.21,.9,.24,suit);
+    box(t,s*.27,1.26,-.12,.17,.25,.46,suit);
+    box(t,s*.28,1.34,-.09,.18,.08,.31,trim);
+  }
+  box(t,0,1.19,.06,.49,.62,.56,suit);
+  box(t,0,1.52,0,.39,.105,.37,trim);
+  box(t,0,1.73,0,.38,.37,.38,carbon);
+  box(t,0,1.69,-.2,.25,.065,.035,ally?0x1596a4:0x1ff300b);
+  box(t,.106,1.35,-.57,.1,.15,.84,carbon);
+  if(e.flash)burst(t,[.106,1.35,-1],1.7);
+}
+function soldier(t,role,phase,stride,clock,pose='fight',flash=false,nearby=false) {
   const wella=role==='Wella',ally=role==='Ron',elite=role==='elite';
   const hero=pose!=='fight', ending=pose==='team';
-  const shirt=wella?0x214548:ally?0x145960:elite?0x291f2c:0x563d36;
-  const gear=wella?0x474f3e:ally?0x305445:elite?0x343140:0x4a3530;
+  const detail=nearby||hero;
+  const shirt=finish(wella?0x214548:ally?0x145960:elite?0x332936:0x63493b,mat.fabric);
+  const gear=finish(wella?0x555f45:ally?0x38604e:elite?0x484858:0x685445,mat.fabric);
   const trim=wella?0xd12c19:ally?0x12e1a4:0xdf2614;
   const skin=0xb37250, dark=0x201b22;
   const swing=sin(phase)*stride;
@@ -146,7 +267,7 @@ function soldier(t,role,phase,stride,clock,pose='fight',flash=false) {
     stone(between(foot,knee),0,.16,-.065,.114,.137,.073,steel,5);
     const thigh=between(knee,hip);
     box(thigh,s*.1,0,0,.116,.194,.22,gear);
-    if(hero) {
+    if(detail) {
       box(thigh,s*.12,.045,0,.096,.072,.234,strap);
       box(thigh,s*.131,.016,0,.082,.05,.08,black);
     }
@@ -161,12 +282,19 @@ function soldier(t,role,phase,stride,clock,pose='fight',flash=false) {
   box(b,0,.99,-.191,.09,.073,.04,steel);
   for(let i=-1;i<=1;i++){
     box(b,.12*i,1.154,-.209,.103,.15,.085,gear);
-    if(hero)box(b,.12*i,1.192,-.249,.107,.051,.023,0x686445);
+    if(detail){
+      box(b,.12*i,1.192,-.249,.107,.051,.023,0x77724f);
+      box(b,.12*i,1.16,-.262,.029,.08,.015,strap);
+    }
   }
   for(const s of [-1,1]){
     box(b,s*.173,1.345,0,.077,.255,.397,strap);
     box(b,s*.218,.987,.008,.104,.148,.154,carbon);
-    if(hero)box(b,s*.218,1.026,.008,.113,.043,.166,gear);
+    if(detail){
+      box(b,s*.218,1.026,.008,.113,.043,.166,gear);
+      box(b,s*.173,1.389,-.208,.082,.061,.026,steel);
+      box(b,s*.173,1.389,-.226,.052,.034,.013,strap);
+    }
   }
   if(!ending) {
     box(b,0,1.262,.226,.441,.492,.246,0x303c32);
@@ -176,7 +304,7 @@ function soldier(t,role,phase,stride,clock,pose='fight',flash=false) {
       box(b,s*.134,1.295,.4,.044,.392,.078,0x2d3028);
       box(b,s*.134,1.269,.447,.06,.066,.026,carbon);
     }
-    if(hero) {
+    if(detail) {
       for(let k=0;k<4;k++)box(b,0,1.117+.043*k,.43,.205,.026,.025,0x404837);
       box(b,0,1.4,.403,.143,.09,.032,0x202e2a);
       for(const a of [-1,1])box(b,0,1.4,.423,a>0?.032:.09,a>0?.079:.029,.012,0xe0cb93);
@@ -194,7 +322,13 @@ function soldier(t,role,phase,stride,clock,pose='fight',flash=false) {
   if(!ending) {
     box(head,0,-.053,-.155,.241,.154,.094,wella?0x403b32:carbon);
     box(head,0,.025,-.167,.287,.092,.071,black);
-    box(head,0,.03,-.207,.249,.06,.016,ally?0x1596a4:wella?0xe18420:0x1ff300b);
+    if(detail){
+      for(const s of [-1,1]){
+        box(head,s*.066,.03,-.207,.116,.067,.018,ally?0x1596a4:wella?0xe18420:0x1ff300b);
+        box(head,s*.066,.047,-.218,.091,.011,.006,ally?0x1acf6ff:0x1ff9b54);
+      }
+      for(let k=-2;k<=2;k++)box(head,.028*k,-.059,-.204,.012,.062,.009,0x49504f);
+    }else box(head,0,.03,-.207,.249,.06,.016,ally?0x1596a4:0x1ff300b);
     for(const s of [-1,1])box(head,s*.15,.026,0,.05,.067,.351,black);
   } else {
     for(const s of [-1,1]){
@@ -219,7 +353,7 @@ function soldier(t,role,phase,stride,clock,pose='fight',flash=false) {
     box(head,0,.09,-.178,.33,.035,.16,gear);
     for (const s of [-1,1]) {
       box(head,.179*s,-.005,0,.069,.161,.123,carbon);
-      if(hero){
+      if(detail){
         box(head,.217*s,-.002,0,.028,.108,.079,0x444c3f);
         box(head,.182*s,.132,0,.055,.072,.246,black);
         for(let k=0;k<4;k++)box(head,s*.212,.14,-.068+.042*k,.012,.026,.024,steel);
@@ -402,21 +536,57 @@ function airdrop(d){
 }
 // Front faces local -Z to match player yaw (0 = north, +PI/2 = east).
 function carModel(t,steer=0,body=0xcf4c30){
-  const glass=0x223c48,chrome=0xb2c5c3;
-  box(t,0,.78,0,2.05,.72,4.6,body);
-  box(t,0,1.4,.28,1.82,.64,2.35,glass);
-  box(t,0,1.76,.28,1.74,.14,2.25,0xf1e3c4);
-  box(t,0,.46,-2.31,2.08,.2,.16,chrome);
-  box(t,0,.46,2.31,2.08,.2,.16,chrome);
+  body=finish(body,mat.paint);
+  const p=(x,y,z)=>point(t,x,y,z);
+  box(t,0,.46,0,1.97,.36,4.49,carbon);
+  box(t,0,.78,0,2.05,.61,4.56,body);
+  box(t,0,1.08,0,1.98,.13,4.37,body);
+  box(t,0,1.745,.23,1.67,.118,2.17,body);
+  box(t,0,1.81,.27,1.35,.018,1.32,glazing);
+  box(t,0,.76,-2.29,1.17,.36,.045,carbon);
+  for(let j=0;j<3;j++)box(t,0,.68+j*.087,-2.317,1.13,.025,.019,chrome);
+  box(t,0,.43,-2.29,2.04,.17,.17,iron);
+  box(t,0,.43,2.29,2.04,.17,.17,iron);
+  box(t,0,.83,2.294,1.85,.22,.05,carbon);
+  box(t,0,.84,2.33,.16,.088,.04,chrome);
+  box(t,0,.64,2.33,.53,.17,.045,0x1ddd7bd);
+  for(let i=-2;i<=2;i++)box(t,i*.083,.64,2.355,i%2?.039:.023,.088,.008,iron);
+  box(t,0,1.771,1.366,1.68,.068,.242,body);
+  beam(p(-.4,1.18,1.744),p(.36,1.27,1.666),.032,.033,carbon);
+  box(t,0,1.115,2.17,1.91,.072,.25,carbon);
+  box(t,0,1.655,1.398,.76,.033,.06,0x1ef2914);
   for(const s of [-1,1]){
-    box(t,s*.68,.84,-2.31,.42,.22,.08,0x1ffdc88);
-    box(t,s*.68,.84,2.31,.44,.22,.08,0x1ff3d2e);
-    box(t,s*.9,.78,.28,.12,.14,2.2,chrome);
+    const a=p(.948*s,1.12,-1.37),b=p(.813*s,1.72,-.82);
+    const c=p(.813*s,1.72,1.27),d=p(.948*s,1.12,1.78);
+    face(a,b,c,glazing,d,true);
+    beam(a,b,.094,.102,body);beam(c,d,.172,.145,body);
+    beam(p(.942*s,1.12,.24),p(.815*s,1.72,.24),.104,.12,black);
+    beam(a,d,.062,.064,chrome);
+    beam(p(.73*s,1.81,-.64),p(.73*s,1.81,1.14),.051,.051,iron);
+    box(t,s*1.064,1.205,-.88,.32,.133,.19,carbon);
+    box(t,s*1.089,1.22,-.779,.22,.094,.021,chrome);
+    box(t,s*.785,.881,-2.31,.4,.215,.088,black);
+    box(t,s*.785,.9,-2.36,.354,.081,.032,0x1fff1cf);
+    box(t,s*.77,.85,2.33,.431,.193,.071,0x8b181a);
+    for(const y of [.801,.897])box(t,s*.743,y,2.374,.375,.049,.016,0x1ff3d2e);
+    box(t,s*.509,.85,2.344,.082,.112,.027,chrome);
+    box(t,s*.966,.85,2.352,.056,.142,.036,0x1ff881d);
+    box(t,s*.81,.394,2.381,.24,.098,.06,carbon);
+    box(t,s*1.03,.49,0,.09,.12,1.84,iron);
+    box(t,s*1.029,.814,.24,.018,.54,.017,carbon);
+    for(const z of [.04,.97])box(t,s*1.033,.981,z,.035,.045,.189,chrome);
     for(const z of [-1.42,1.42]){
       const w=frame(t,s*1.02,.42,z,z<0?steer*.45:0);
-      tube(point(w,-.14,0,0),point(w,.14,0,0),.41,.41,carbon,10);
-      tube(point(w,s*.14,0,0),point(w,s*.16,0,0),.22,.22,chrome,8);
+      const axle=u=>point(w,u*s,0,0);
+      tube(axle(-.15),axle(.135),.435,.435,black,12);
+      tube(axle(.135),axle(.15),.289,.274,chrome,10);
+      tube(axle(.15),axle(.157),.226,.226,carbon,10);
+      for(let k=0;k<3;k++)box(frame(w,.161*s,0,0,0,k*Math.PI/3),0,0,0,.014,.461,.039,chrome);
     }
+  }
+  for(const s of [-1,1]){
+    const z=s<0?-1.37:1.78,roof=s<0?-.82:1.27;
+    face(p(-.948,1.12,z),p(.948,1.12,z),p(.813,1.72,roof),glazing,p(-.813,1.72,roof),true);
   }
 }
 function trafficModel(v){
@@ -428,7 +598,11 @@ function trafficModel(v){
     return;
   }
   box(t,.31,.86,.18,1.12,.97,1.66,0xd83c24);
-  box(t,.31,1.48,.18,1.08,.56,1.6,0x243645);
+  box(t,.31,1.48,.18,1.08,.56,1.6,glazing);
+  for(const s of [-1,1]){
+    box(t,.31+s*.41,1.48,.997,.06,.64,.062,chrome);
+    box(t,.31+s*.39,.79,1.02,.16,.19,.049,0x1ff3222);
+  }
   box(t,0,1.85,.14,1.9,.16,1.85,0xf1b424);
   box(t,-.55,.67,0,.38,.4,2,steel);
   box(t,-.55,1.14,0,.43,.65,.42,teal);
@@ -443,7 +617,7 @@ function doorModel(d,night){
   for(const s of [-1,1]){
     const leaf=frame(t,s*w,0,-.12,s*swing);
     box(leaf,-s*w/2,h/2,0,w,h,.16,0x35625f);
-    box(leaf,-s*w/2,h*.68,0,w*.78,h*.42,.18,0x223d48);
+    box(leaf,-s*w/2,h*.68,0,w*.78,h*.42,.18,glazing);
     box(leaf,-s*.85*w,1.05,0,.11,.34,.26,0xe8b947);
   }
   if(night&&d.hp)for(const s of [-1,1])box(frame(t,0,1.2+s*.31,-.12,0,0,s*.18),0,0,0,d.width+.22,.24,.35,0xb27642);
@@ -455,16 +629,21 @@ function civilian(t,c,phase,stride,clock){
   for(const s of [-1,1]){
     const hip=point(t,s*.12,.88+up,0),foot=point(t,s*.13,.08,s*-.28*swing);
     tube(hip,foot,.1,.068,c.pants,6);
+    box(t,s*.13,.064,s*-.28*swing-.053,.159,.122,.256,carbon);
     const arm=panic?point(b,s*.34,1.82+.08*sin(clock*14+s),-.18):
       c.wait&&c.kind==='sightsee'?point(b,s*.1,1.54,-.38):
       c.wait&&c.kind==='vendor'?point(b,s*.23,1.21+.09*sin(clock*4+s),-.37):point(b,s*.27,.86,s*.24*swing);
     tube(point(b,s*.22,1.38,0),arm,.072,.054,c.shirt,5);
   }
-  box(b,0,1.16,0,.38,.52,.24,c.shirt);
+  tube(point(b,0,.91,0),point(b,0,1.394,0),.166,.21,finish(c.shirt,mat.fabric),7);
+  barrel(b,0,1.43,0,.099,.109,c.skin,6);
+  box(b,0,.924,0,.37,.044,.27,strap);
   box(b,0,.86,0,.36,.12,.22,c.pants);
   const head=frame(b,0,1.59,0,panic?sin(clock*10+c.id)*.22:0);
   stone(head,0,0,0,.14,.18,.15,c.skin,6);
   stone(head,0,.09,.03,.155,.11,.155,c.hair,6);
+  for(const s of [-1,1])box(head,.051*s,.009,-.132,.027,.016,.02,black);
+  box(head,0,-.054,-.144,.059,.011,.012,0x81422f);
   if(c.kind==='shop')box(b,.34,.72,-.04,.1,.32,.26,c.bag);
   else if(c.kind==='travel')box(b,0,1.2,.2,.3,.34,.14,c.bag);
   else if(c.kind==='sightsee'){
@@ -482,9 +661,17 @@ function zombie(t,phase,stride,clock,variant){
     const hand=point(b,s*.2,1.28+.06*sin(clock*6+s),-.64);
     tube(point(b,s*.23,1.38,0),hand,.082,.058,s<0?shirt:skin,5);
   }
-  box(b,0,1.16,0,brute?.64:.4,brute?.72:.52,brute?.42:.26,shirt);
+  tube(point(b,0,.88,0),point(b,0,1.41,0),brute?.23:.17,brute?.34:.23,finish(shirt,mat.fabric),7);
+  for(const s of [-1,1]){
+    stone(b,s*(brute?.29:.19),1.34,-.02,.103,.13,.134,shirt,5);
+    box(b,s*.13,.068,s*-.29*swing-.045,.164,.12,.24,black);
+  }
   box(b,0,.86,0,.38,.14,.24,pants);
   const head=frame(b,0,1.6,-.04,sway*1.2,.18);
   stone(head,0,0,0,.15,.18,.16,skin,6);
-  for(const s of [-1,1])box(head,s*.06,.02,-.14,.035,.025,.02,0x1ff7020);
+  for(const s of [-1,1]){
+    box(head,s*.06,.024,-.133,.078,.063,.03,0x343632);
+    box(head,s*.06,.02,-.152,.035,.025,.02,0x1ff7020);
+  }
+  box(head,0,-.069,-.141,.09,.051,.02,0x362522);
 }

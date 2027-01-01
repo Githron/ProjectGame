@@ -8,8 +8,10 @@ function softwareRenderer(land) {
   const sky=pan.getContext('2d');
   sky.drawImage(image,0,0);
   const skyPixels=new Uint32Array(sky.getImageData(0,0,sw,sh).data.buffer);
+  const detail=surfaceMaps();
   const latitude=Float32Array.from({length:4097},(_,i)=>Math.atan(i/2048-1)*sh/1.18);
-  let w,h,rgba,pixels,depth,cam,fx,fy,lightPass=false,hands=false,night=false;
+  let w,h,rgba,pixels,depth,cam,fx,fy,lightPass=false,hands=false,night=false,terrain=false;
+  const tone=Float32Array.from({length:768},(_,v)=>v<186?v:186+(v-186)/(1+(v-186)*.0135));
   const mapSize=1152;
   const lightX=unit(cross([0,1,0],sun)),lightY=cross(sun,lightX);
   // shortcut: static software shadow map covers the Plaza; rebake per district when full-city combat is added.
@@ -55,7 +57,7 @@ function softwareRenderer(land) {
     }
     x=x*fx+halfW;a=a*fx+halfW;d=d*fx+halfW;
     y=halfH-y*fy;b=halfH-b*fy;e=halfH-e*fy;
-    if(Math.max(x,a,d)<0||Math.min(x,a,d)>=w)return;
+    if(Math.max(x,a,d)<0||Math.min(x,a,d)>=w||Math.max(y,b,e)<0||Math.min(y,b,e)>=h)return;
     let tmp;
     if(y>b){tmp=y;y=b;b=tmp;tmp=x;x=a;a=tmp;tmp=z;z=c;c=tmp;}
     if(b>e){tmp=b;b=e;e=tmp;tmp=a;a=d;d=tmp;tmp=c;c=f;f=tmp;}
@@ -67,18 +69,28 @@ function softwareRenderer(land) {
     const dx=((c-z)*(e-y)-(f-z)*(b-y))/area;
     const dy=((a-x)*(f-z)-(d-x)*(c-z))/area;
     const m=(d-x)/(e-y),m1=(a-x)/(b-y),m2=(d-a)/(e-b);
-    let bright=0,dim=0;
+    let bright=0,dim=0,shadowed=false;
     if(!lightPass) {
-      const fog=clamp((3/(z+c+f)-6)/(night?105:225),0,.82);
-      const direct=Math.max(0,k);
-      const ar=r*159+7,ag=g*166+8,ab=l*197+10;
-      let rr=ar+direct*(r*188+36),gg=ag+direct*(g*147+22),bb=ab+direct*(l*86+8);
-      if(k>2){rr=r*255;gg=g*255;bb=l*255;}
-      if(night){
-        rr=mix(rr,30,fog);gg=mix(gg,47,fog);bb=mix(bb,72,fog);
-        bright=0xff000000|Math.min(255,rr)|Math.min(255,gg)<<8|Math.min(255,bb)<<16;
-      }else bright=0xff000000|Math.min(255,mix(rr,230,fog))|Math.min(255,mix(gg,203,fog))<<8|Math.min(255,mix(bb,175,fog))<<16;
-      dim=0xff000000|mix(ar,230,fog)|mix(ag,203,fog)<<8|mix(ab,175,fog)<<16;
+      const m=(k+.5)*.25|0;
+      k-=m*4;
+      const far=clamp((3/(z+c+f)-6)/(night?112:210),0,1),fog=far*far*(3-2*far)*.85;
+      // Terrain keeps the material in alpha only until the visible surface pass.
+      const code=terrain&&m>=mat.road&&m<=mat.leaf?m<<24:night&&m===mat.glow&&!hands?0:0xff000000;
+      if(m===mat.glow){
+        bright=code|(r*255)|(g*255)<<8|(l*255)<<16;
+      }else{
+        const direct=Math.max(0,k-.07);
+        const side=clamp(k*2,-.32,.26);
+        const gloss=m===mat.metal||m===mat.paint||m===mat.glass;
+        const gleam=gloss?Math.max(0,k)*58+(m===mat.glass?31:7):0;
+        const fire=hands&&!reduced?player.flash*860:0;
+        const ar=r*(124+side*82)+4+gleam*.65,ag=g*(142+side*81)+6+gleam*.83,ab=l*(168+side*80)+9+gleam;
+        const red=night?40:190,green=night?64:195,blue=night?84:196;
+        const rr=tone[ar+direct*(r*235+13)+fire|0],gg=tone[ag+direct*(g*186+8)+fire*.48|0],bb=tone[ab+direct*(l*106+5)+fire*.17|0];
+        bright=code|mix(rr,red,fog)|mix(gg,green,fog)<<8|mix(bb,blue,fog)<<16;
+        shadowed=!night&&!hands&&direct>0;
+        if(shadowed)dim=code|mix(tone[ar|0],red,fog)|mix(tone[ag|0],green,fog)<<8|mix(tone[ab|0],blue,fog)<<16;
+      }
     }
     for(let v=top;v<bottom;v++){
       const row=v+.5;
@@ -94,10 +106,10 @@ function softwareRenderer(land) {
         depth[idx]=inv;
         if(lightPass)continue;
         let col=bright;
-        if(!night&&!hands&&k>0&&k<2){
+        if(shadowed){
           const i=u+.5-halfW,dd=1/inv;
           const ax=ox+(rx+i*sx)*dd,ay=oy+(ry+i*sy)*dd;
-          if(ax>=0&&ax<mapSize&&ay>=0&&ay<mapSize&&shadows[(ay|0)*mapSize+(ax|0)]>oz+(rz+i*sz)*dd+.21)col=dim;
+          if(ax>=0&&ax<mapSize&&ay>=0&&ay<mapSize&&shadows[(ay|0)*mapSize+(ax|0)]>oz+(rz+i*sz)*dd+.31)col=dim;
         }
         pixels[idx]=col;
       }
@@ -133,7 +145,7 @@ function softwareRenderer(land) {
   function drawTerrain(){
     const dx=hypot(1,viewX),dy=hypot(1,viewY);
     for(const {i,end,center,radius} of groups){
-      if(hypot(center[0]-cam[0][0],center[2]-cam[0][2])-radius>(night?125:225))continue;
+      if((center[0]-cam[0][0])**2+(center[2]-cam[0][2])**2>((night?125:215)+radius)**2)continue;
       const v=sub(center,cam[0]),z=-dot(v,cam[3]);
       if(z+radius<near||abs(dot(v,cam[1]))*viewX>z+radius*dx||abs(dot(v,cam[2]))*viewY>z+radius*dy)continue;
       draw(land,i,end);
@@ -141,17 +153,74 @@ function softwareRenderer(land) {
   }
   function skybox(){
     const yaw=Math.atan2(-cam[3][0],cam[3][2]),pitch=Math.asin(-cam[3][1]);
+    const moonX=sw*(.5+Math.atan(.28)/TAU),moonY=(.93-Math.atan(.38/hypot(1,.28)))*sh/1.18;
     for(let u=0;u<w;u++){
       const angle=Math.atan((u-w/2)/fx);
       let s=(sw*(.5+(angle+yaw)/TAU)|0)%sw;
       if(s<0)s+=sw;
       const k=cos(angle)*2048/fy;
       const middle=(.93-pitch)*sh/1.18;
+      const dx=(s-moonX)*TAU/sw;
       for(let v=0;v<h;v++){
         const idx=v*w+u;
         if(depth[idx])continue;
         const t=clamp(middle-latitude[Math.round(2048+(h/2-v)*k)]|0,0,sh-1);
-        pixels[idx]=skyPixels[t*sw+s];
+        const color=skyPixels[t*sw+s];
+        if(!night){pixels[idx]=color;continue;}
+        const dy=(t-moonY)*1.18/sh,d=dx*dx+dy*dy;
+        const glow=d<.00076?233:Math.max(0,1-d*10)**3*67;
+        pixels[idx]=0xff000000|Math.min(255,3+(color&255)*.05+glow*.88)|
+          Math.min(255,6+(color>>8&255)*.11+glow)<<8|Math.min(255,14+(color>>16&255)*.24+glow*1.24)<<16;
+      }
+    }
+  }
+  function textureTerrain(){
+    const [o,r,t,b]=cam;
+    for(let y=0,i=0;y<h;y++){
+      const v=(h*.5-y-.5)/fy,ax=t[0]*v-b[0],ay=t[1]*v-b[1],az=t[2]*v-b[2];
+      for(let x=0;x<w;x++,i++){
+        const color=pixels[i],m=color>>>24;
+        if(m===255||m===0)continue;
+        if(depth[i]<.032){pixels[i]=color|0xff000000;continue;}
+        const d=1/depth[i],u=(x+.5-w*.5)/fx;
+        const px=o[0]+(ax+r[0]*u)*d,pz=o[2]+(az+r[2]*u)*d;
+        let a=px,b=pz,ch=0;
+        if(m===mat.slab)ch=1;
+        else if(m===mat.road)ch=3;
+        else if(m===mat.turf||m===mat.leaf)ch=2;
+        if(m===mat.masonry||m===mat.leaf){
+          const py=o[1]+(ay+r[1]*u)*d;
+          a+=py*.64;b+=py;
+        }
+        const index=((Math.floor(a*64)&255)+(Math.floor(b*64)&255)*256)*4+ch;
+        const f=1+(detail[index]-128)*(ch===0?.0012:.00192)*Math.min(1,12/d);
+        pixels[i]=0xff000000|Math.min(255,(color&255)*f)|Math.min(255,(color>>8&255)*f)<<8|Math.min(255,(color>>16&255)*f)<<16;
+      }
+    }
+  }
+  function drawSpots(){
+    const [o,r,t,b]=cam;
+    for(const {x,y,z,w:width,l,c,s,strength} of groundSpots){
+      const v=[x-o[0],y-o[1],z-o[2]],d=-dot(v,b),span=Math.max(width,l);
+      if(d+span<.05||v[1]>=0)continue;
+      const a=dot(v,r),q=dot(v,t);
+      const near=Math.max(.05,d-span),far=d+span;
+      const x0=Math.max(0,Math.floor(w/2+fx*(a-span)/(a<span?near:far)));
+      const x1=Math.min(w,Math.ceil(w/2+fx*(a+span)/(a>-span?near:far)));
+      const rise=span*hypot(t[0],t[2]);
+      const y0=Math.max(0,Math.floor(h/2-fy*(q+rise)/(q>-rise?near:far)));
+      const y1=Math.min(h,Math.ceil(h/2-fy*(q-rise)/(q<rise?near:far)));
+      for(let j=y0;j<y1;j++){
+        const sy=(h/2-j-.5)/fy;
+        for(let i=x0;i<x1;i++){
+          const u=(i+.5-w/2)/fx,inv=(r[1]*u+t[1]*sy-b[1])/v[1],idx=j*w+i;
+          if(inv<depth[idx]||!depth[idx])continue;
+          const dx=(r[0]*u+t[0]*sy-b[0])/inv-v[0],dz=(r[2]*u+t[2]*sy-b[2])/inv-v[2];
+          const a=(dx*c+dz*s)/width,bx=(dz*c-dx*s)/l,f=1-a*a-bx*bx;
+          if(f<=0)continue;
+          const weight=f*f*abs(strength),color=pixels[idx],light=strength<0;
+          pixels[idx]=0xff000000|mix(color&255,light?255:5,weight)|mix(color>>8&255,light?183:8,weight)<<8|mix(color>>16&255,light?101:16,weight)<<16;
+        }
       }
     }
   }
@@ -162,10 +231,8 @@ function softwareRenderer(land) {
       const y=(h/2-v)/fy,ax=o[0],az=o[2],rx=y*up[0]-back[0],rz=y*up[2]-back[2];
       for(let u=0,i=v*w;u<w;u++,i++){
         const c=pixels[i],r=c&255,g=c>>8&255,b=c>>16&255;
-        if(!depth[i]){
-          pixels[i]=0xff000000|(r*.08+4)|(g*.14+7)<<8|(b*.25+18)<<16;
-          continue;
-        }
+        if((c>>>24)===0){pixels[i]=c|0xff000000;continue;}
+        if(!depth[i])continue;
         const d=1/depth[i],x=(u-w/2)/fx;
         const beam=Math.max(0,Math.min(1,(.16-x*x-y*y)*8))*Math.max(0,1-d/38);
         let pool=0;
@@ -173,11 +240,12 @@ function softwareRenderer(land) {
           const px=ax+(rx+x*right[0])*d,pz=az+(rz+x*right[2])*d;
           for(let j=0;j<12;j+=3){
             const dx=px-lamps[j],dz=pz-lamps[j+1];
-            pool+=lamps[j+2]*Math.max(0,1-(dx*dx+dz*dz)*.01);
+            const f=Math.max(0,1-(dx*dx+dz*dz)*.008);
+            pool+=lamps[j+2]*f*f;
           }
         }
-        pixels[i]=0xff000000|Math.min(255,6+r*(.28+beam*.78+pool*.68))|
-          Math.min(255,10+g*(.39+beam*.66+pool*.47))<<8|Math.min(255,18+b*(.58+beam*.42+pool*.12))<<16;
+        pixels[i]=0xff000000|Math.min(255,6+r*(.2+beam*.86+pool*1.12))|
+          Math.min(255,10+g*(.34+beam*.73+pool*.62))<<8|Math.min(255,18+b*(.56+beam*.5+pool*.21))<<16;
       }
     }
   }
@@ -187,6 +255,8 @@ function softwareRenderer(land) {
     if(hypot(center[0],center[2])-radius<195)draw(land,i,end);
   }
   lightPass=false;
+  // Buildings and trees occlude the large, overlapping layers of terrain.
+  groups.reverse();
   let still,background,distances;
   return function paintSoftware(view,fov,actors,gun) {
     if(!rgba||w!==canvas.width||h!==canvas.height){
@@ -204,16 +274,17 @@ function softwareRenderer(land) {
     const pose=`${view},${fov},${night}`;
     if(still!==pose){
       shadowView();depth.fill(0);
-      drawTerrain();skybox();
+      terrain=true;drawTerrain();terrain=false;
+      skybox();textureTerrain();
       background.set(pixels);distances.set(depth);
       still=pose;
     } else {
       pixels.set(background);depth.set(distances);
     }
-    draw(actors);
+    drawSpots();draw(actors);
     if(night)lightStreet();
     if(gun){
-      cam=world;hands=true;fx=fy=.815*h;
+      cam=world;hands=true;fx=fy=weaponLens*h*.5;
       depth.fill(0);draw(gun);
       hands=false;
     }

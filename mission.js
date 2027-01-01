@@ -14,12 +14,13 @@ const stats={
   pistol:{name:'Pistol',size:12,damage:34,head:350,rate:.27,reload:1.08},
   rifle:{name:'M4',size:30,damage:32,head:350,rate:.105,reload:1.52},
   shotgun:{name:'Shotgun',size:6,damage:36,head:80,rate:.78,reload:1.85,full:12,max:55,floor:.3},
-  sniper:{name:'Sniper',size:5,damage:140,head:400,rate:1.08,reload:2.1}
+  sniper:{name:'Sniper',size:5,damage:140,head:400,rate:1.08,reload:2.1},
+  gatling:{name:'Gatling',size:0,damage:30,head:140,rate:.055,reload:0,unlimited:true}
 };
 const shotgunSpread=p=>.135-.07*p.ads;
 function gun(kind){
   const spec=stats[kind];
-  return {kind,...spec,ammo:spec.size,reserve:spec.size*(kind==='sniper'?3:4)};
+  return {kind,...spec,ammo:spec.size,reserve:spec.unlimited?0:spec.size*(kind==='sniper'?3:4)};
 }
 const lootName=kind=>kind==='medkit'?'Medkit':kind==='grenade'?'Grenades':stats[kind].name;
 const landingSites=[{x:16,z:21},{x:-42,z:3},{x:63,z:-1}];
@@ -366,7 +367,7 @@ function begin(mode=gameMode) {
   const start=gameMode==='zombies'?spawn:{x:7.5,z:93.2};
   player=Object.assign(actor('Wella',start.x,start.z,100),{
     yaw:gameMode==='zombies'?0:.85,pitch:-.018,vel:0,gun:pistol,guns:[pistol],grenades:0,kits:0,stance:'stand',lean:0,
-    reload:0,healing:0,kick:0,ads:0,shield:0,armor:0,switching:0,vx:0,vz:0
+    reload:0,healing:0,kick:0,ads:0,shield:0,armor:0,switching:0,vx:0,vz:0,cyborg:0,spin:0,spool:0
   });
   romelo=null;
   const west=towers[1];
@@ -468,7 +469,7 @@ function inBuilding(x,z,pad=0){
   return buildings.some(b=>inside(b,x,z,pad));
 }
 function floorAt(x,z,y=0){
-  let best=0;
+  let best=bandstandFloor(x,z,y);
   for(const b of upperFloors){
     if(x<b.x0||x>b.x1||z<b.z0||z>b.z1+2.2)continue;
     for(const r of b.ramps){
@@ -679,12 +680,17 @@ function collect(kind){
   }
   const found=gun(kind);
   player.guns.push(found);
+  if(player.cyborg>0&&!found.unlimited){
+    sound('click');
+    tell(`${found.name} stored`);
+    return;
+  }
   equip(found);
   tell(`${found.name} equipped`);
 }
 const medkitTime=3;
 function canHeal(){
-  return player.kits>0&&player.hp>0&&player.hp<=40&&!player.climbing&&!mission.driving&&!mission.finish;
+  return player.kits>0&&!(player.cyborg>0)&&player.hp>0&&player.hp<=40&&!player.climbing&&!mission.driving&&!mission.finish;
 }
 function heal(){
   if(player.healing||!canHeal())return;
@@ -948,6 +954,7 @@ function callAlly() {
 function hurt(amount,source) {
   const blast=source===mission.grenade,fall=source==='fall';
   if(!player.hp||(!blast&&!fall&&player.shield>0))return;
+  if(player.cyborg>0&&!fall){sound('click');return;}
   if(!fall){
     const blocked=Math.min(player.armor,amount);
     player.armor-=blocked;
@@ -1028,7 +1035,7 @@ function damage(enemy,n,byPlayer,head=false) {
 }
 function reload() {
   const p=player,g=p.gun;
-  if(mission.driving||p.reload||p.switching||g.ammo===g.size)return;
+  if(p.cyborg>0||g.unlimited||mission.driving||p.reload||p.switching||g.ammo===g.size)return;
   if(!g.reserve){
     if(!g.ammo){
       const backup=p.guns.find(w=>w.ammo||w.reserve);
@@ -1045,7 +1052,7 @@ function reload() {
 }
 function swap() {
   const p=player;
-  if(mission.driving||p.switching>0)return;
+  if(p.cyborg>0||mission.driving||p.switching>0)return;
   if(p.guns.length===1){tell('Walk up to a gold case');return;}
   equip(p.guns[(p.guns.indexOf(p.gun)+1)%p.guns.length]);
 }
@@ -1057,13 +1064,13 @@ function ladderAt(p){
 }
 function stance(name){
   const p=player;
-  if(mission.driving||p.climbing||p.vel||!p.hp||mission.finish)return;
+  if(p.cyborg>0||mission.driving||p.climbing||p.vel||!p.hp||mission.finish)return;
   p.stance=p.stance===name?'stand':name;
   p.lean=0;
 }
 function lean(p){
   p.lean=0;
-  if(!input.lean||mission.driving||p.climbing||p.vel)return;
+  if(!input.lean||p.cyborg>0||mission.driving||p.climbing||p.vel)return;
   // Keep both the view and the exposed target on this side of solid cover.
   const side=Math.sign(input.lean),dir=[side*cos(p.yaw),0,side*sin(p.yaw)];
   const reach=abs(input.lean)*.68+.12;
@@ -1089,7 +1096,7 @@ function deckDrop(p){
 }
 function jump() {
   const p=player,t=ladderAt(p);
-  if(mission.driving||p.vault)return;
+  if(p.cyborg>0||mission.driving||p.vault)return;
   p.stance='stand';p.lean=0;
   if(t){
     p.direction=p.climbing?-p.direction:p.deck?-1:1;
@@ -1250,10 +1257,10 @@ function investigate(origin,radius){
 function playerFire() {
   const p=player,g=p.gun;
   if(mission.driving||input.preview||p.climbing||mission.finish||!p.hp)return;
-  if(!g.ammo){reload();return;}
-  g.ammo--;
+  if(!g.unlimited&&!g.ammo){reload();return;}
+  if(!g.unlimited)g.ammo--;
   mission.grace=0;
-  p.cool=g.rate;p.flash=.068;p.kick=Math.min(1,p.kick+(g.kind==='shotgun'?1:.62));
+  p.cool=g.rate;p.flash=.068;p.kick=Math.min(1,p.kick+(g.kind==='shotgun'?1:g.unlimited?.22:.62));
   sound(g.kind);
   alertCivilians(p,38);
   investigate(p,mission.mode==='zombies'?72:38);
@@ -1295,7 +1302,7 @@ function playerFire() {
       if(e.hp&&e.seen===p&&!blast?.has(e)&&passesNear(path,chest(e),1.1)&&sees(p,e))suppress(e,.07);
     }
   }
-  if(!g.ammo)reload();
+  if(!g.unlimited&&!g.ammo)reload();
 }
 function playerShot(yaw,pitch) {
   const p=player,g=p.gun,a=eye(p),range=g.max||(g.kind==='sniper'?220:95);
@@ -1349,7 +1356,7 @@ function bullet(yaw,pitch,blast) {
   return line;
 }
 function canThrow(){
-  return player.grenades>0&&!mission.grenade&&!mission.driving&&!player.climbing&&player.hp>0&&!mission.finish;
+  return player.grenades>0&&!(player.cyborg>0)&&!mission.grenade&&!mission.driving&&!player.climbing&&player.hp>0&&!mission.finish;
 }
 function grenadeLaunch(){
   const p=player;
@@ -1399,7 +1406,7 @@ function stepGrenade(dt){
   }
 }
 function isSprinting(){
-  return input.sprint&&!player.healing&&player.stance==='stand'&&!input.aim&&!input.shoot&&!input.preview&&!input.lean;
+  return input.sprint&&!(player.cyborg>0)&&!player.healing&&player.stance==='stand'&&!input.aim&&!input.shoot&&!input.preview&&!input.lean;
 }
 function stepPlayer(dt) {
   const p=player,x=p.x,z=p.z;
@@ -1438,10 +1445,25 @@ function stepPlayer(dt) {
   p.kick=Math.max(0,p.kick-dt*4.3);
   p.shield=Math.max(0,p.shield-dt);
   p.switching=Math.max(0,p.switching-dt);
+  if(p.cyborg>0){
+    p.cyborg=Math.max(0,p.cyborg-dt);
+    if(!p.cyborg){
+      p.guns=p.guns.filter(g=>!g.unlimited);
+      if(p.gun.unlimited)equip(p.guns[p.guns.length-1]);
+      p.spin=p.spool=0;
+      tell('Cyborg suit offline',2.2);
+      sound('down');
+    }
+  }
+  if(p.gun.kind==='gatling'){
+    const firing=(input.shoot||p.flash>0)&&!p.switching&&!input.preview&&!p.climbing&&!mission.driving;
+    p.spool=mix(p.spool,firing?1:0,1-Math.exp(-dt*(firing?14:5)));
+    p.spin=(p.spin+dt*(1.2+17*p.spool))%TAU;
+  }else p.spool=0;
   if(mission.driving)return;
   lean(p);
   if(mission.step>2.05&&!p.vel) {sound('step');mission.step=0;}
-  const zoom=input.aim&&!input.preview&&!p.reload&&!p.climbing?1:0;
+  const zoom=!(p.cyborg>0)&&input.aim&&!input.preview&&!p.reload&&!p.climbing?1:0;
   p.ads=abs(p.ads-zoom)<.001?zoom:mix(p.ads,zoom,Math.min(1,dt*12));
   if(p.healing){
     p.healing-=dt;
@@ -1711,7 +1733,7 @@ function stepEnemy(bot,dt) {
 }
 function stepDrop(dt){
   const m=mission;
-  if(!m.drop&&m.time>=m.nextDrop){
+  if(!m.drop&&m.time>=m.nextDrop&&!(player.cyborg>0)){
     m.drop={...landingSites[m.drops++%landingSites.length],y:16,age:0};
     tell('Airdrop inbound',3);
   }
@@ -1733,15 +1755,19 @@ function stepDrop(dt){
     sound('down');
   }
   if(distance(player,d)<2.45&&player.y<1.5){
-    player.hp=100;player.armor=75;
-    const sniper=player.guns.find(g=>g.kind==='sniper');
-    if(sniper)equip(sniper);
-    else collect('sniper');
+    player.hp=100;player.cyborg=120;
+    player.stance='stand';player.lean=0;player.ads=0;
+    player.reload=0;player.healing=0;
+    input.aim=input.preview=input.sprint=false;input.lean=0;
+    const gatling=player.guns.find(g=>g.unlimited);
+    if(gatling)equip(gatling);
+    else collect('gatling');
     for(const g of player.guns){
+      if(g.unlimited)continue;
       g.ammo=g.size;
       g.reserve=Math.max(g.reserve,g.size*(g.kind==='sniper'?3:4));
     }
-    tell('Sniper  /  Armor  /  Ammo',3);
+    tell('Cyborg suit  /  Gatling · 2:00',3);
     radio('loot',true);
     sound('heal');
   }else if(d.age>=26&&d.scout?.hp&&distance(d.scout,d)<2.45){
