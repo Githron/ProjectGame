@@ -53,7 +53,7 @@ body:not([data-screen=menu]) #portfolio-credit,.editing #portfolio-credit{displa
 .tool.edit{width:auto;gap:7px;aspect-ratio:auto;min-height:44px;padding:0 12px;font:700 16px Condensed,sans-serif;text-transform:uppercase;letter-spacing:.05em}
 .edit svg{width:21px;height:21px;color:var(--gold)}
 body:is([data-screen=ending],[data-screen=defeat]) #customize{display:none}
-#edit-hud{float:right;margin-left:.5em}
+#edit-hud,#full-pause{float:right;margin-left:.5em}
 #audio[aria-pressed=true] .off,#audio[aria-pressed=false] .on{display:none}
 body[data-screen=play] #tools{display:none}
 @media(hover:hover){

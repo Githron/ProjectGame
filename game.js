@@ -361,8 +361,8 @@ function setMode(mode) {
 }
 $('difficulty').onchange=e=>{difficulty=e.target.value;setMode(gameMode);};
 function deploy() {
+  setFull(true);
   wakeAudio();
-  enterFull();
   begin(gameMode);scene('play');
   sound('load');
 }
@@ -378,24 +378,56 @@ $('audio').onclick=$('mute').onclick=()=>{
   if(enabled){wakeAudio();sound('click');}
   else audio?.suspend();
 };
-async function enterFull() {
-  if(!document.fullscreenEnabled||document.fullscreenElement)return;
-  try {
-    await document.documentElement.requestFullscreen();
-    await screen.orientation?.lock?.('landscape').catch(()=>{});
-  }catch {}
+let fullChange;
+function syncFull(){
+  const active=!!document.fullscreenElement;
+  const label=active?'Exit full screen':'Full screen';
+  // A late fullscreen entry can put the page above an already restored dialog.
+  const help=$('help');
+  if(active&&help.open&&$('full').getAttribute('aria-pressed')!=='true'){
+    help.close();
+    help.showModal();
+  }
+  for(const id of ['full','full-pause']){
+    const btn=$(id);
+    btn.title=label;
+    btn.setAttribute('aria-label',label);
+    btn.setAttribute('aria-pressed',String(active));
+  }
+  if(fullChange?.enter===active)fullChange.confirm();
+}
+async function requestFull(change){
+  if(!change.enter)return document.exitFullscreen();
+  if(document.fullscreenElement)return;
+  try{
+    await document.documentElement.requestFullscreen({navigationUI:'hide'});
+  }catch(e){
+    if(change===fullChange&&e?.name==='TypeError')await document.documentElement.requestFullscreen();
+  }
+}
+async function setFull(enter){
+  if(!document.fullscreenEnabled||fullChange)return;
+  const help=$('help');
+  const change=fullChange={enter,restore:enter&&help.open&&!document.fullscreenElement};
+  $('full').disabled=$('full-pause').disabled=true;
+  if(change.restore)help.close();
+  // Accept either browser signal, and recover if neither arrives during rotation.
+  const changed=new Promise(resolve=>{change.confirm=resolve;});
+  const timer=setTimeout(change.confirm,1500);
+  try{await Promise.race([requestFull(change),changed]);}catch{}
+  clearTimeout(timer);
+  fullChange=null;
+  $('full').disabled=$('full-pause').disabled=false;
+  syncFull();
+  // A pending Android rotation must never delay restoring the pause card.
+  if(enter&&document.fullscreenElement){
+    try{screen.orientation?.lock?.('landscape').catch(()=>{});}catch{}
+  }
+  if(change.restore&&paused&&screenName==='play'&&!help.open)help.showModal();
 }
 $('full').hidden=!document.fullscreenEnabled;
-$('full').onclick=async()=>{
-  try {
-    if(document.fullscreenElement)await document.exitFullscreen();
-    else await enterFull();
-  }catch { $('full').hidden=true; }
-};
-document.onfullscreenchange=()=>{
-  $('full').title=document.fullscreenElement?'Exit full screen':'Full screen';
-  $('full').setAttribute('aria-label',$('full').title);
-};
+$('full').onclick=$('full-pause').onclick=()=>setFull(!document.fullscreenElement);
+document.onfullscreenchange=syncFull;
 function openHelp(){
   if(paused||screenName==='ending')return;
   paused=true;clearInput();
@@ -406,6 +438,7 @@ function openHelp(){
   $('continue').textContent=inGame?'Resume':'Got it';
   $('exit').hidden=!inGame;
   $('mute').hidden=!inGame;
+  $('full-pause').hidden=!inGame||!document.fullscreenEnabled;
   $('help').showModal();
 }
 $('guide').onclick=$('pause').onclick=openHelp;
@@ -413,6 +446,7 @@ $('pause').onpointerdown=e=>{if(!e.isPrimary)openHelp();};
 $('continue').onclick=()=>$('help').close();
 $('exit').onclick=()=>{$('help').close();scene('menu');};
 $('help').onclose=()=>{
+  if(fullChange?.restore||$('help').open)return;
   paused=false;
   if(screenName==='play'){document.activeElement?.blur();wakeAudio();}
   lastFrame=0;
