@@ -1,9 +1,83 @@
 'use strict';
+let canvas=$('scene');
+let camera,viewX,viewY;
+const weaponLens=1.63;
+const nightScene=()=>mission?.mode==='zombies'&&(screenName==='play'||screenName==='defeat');
+function nearbyLights(cam){
+  const lights=lamps.filter(l=>hypot(l.x-cam[0][0],l.z-cam[0][2])<55);
+  lights.sort((a,b)=>distance(a,player)-distance(b,player));
+  const data=new Float32Array(12);
+  for(let i=0;i<Math.min(4,lights.length);i++){
+    const l=lights[i];
+    data[i*3]=l.x;data[i*3+1]=l.z;
+    data[i*3+2]=!reduced&&sin(mission.time*3+l.z)>.964?.48:1;
+  }
+  return data;
+}
+function project(p) {
+  const d=sub(p,camera[0]),depth=-dot(d,camera[3]);
+  if(depth<.1)return null;
+  return [innerWidth*(.5+.5*dot(d,camera[1])*viewX/depth),
+          innerHeight*(.5-.5*dot(d,camera[2])*viewY/depth),depth];
+}
+// Depth-tested ellipses ground the moving models even outside the shadow map.
+const groundSpots=[];
+function groundSpot(x,y,z,w,l,yaw=0,strength=.65){
+  groundSpots.push({x,y:y+(y>.1?.016:.054),z,w,l,c:cos(yaw),s:sin(yaw),strength});
+}
+// Both renderers consume the same view synchronously. The HUD uses this projection too.
+function drawView(cam,fov,actors,gun){
+  camera=cam;
+  viewY=1/Math.tan(fov/2);
+  viewX=viewY*canvas.height/canvas.width;
+  const night=nightScene();
+  paint({cam,viewX,viewY,actors,gun,weaponLens,night,spots:groundSpots,
+    room:shopLighting(cam[0]),lights:night?nearbyLights(cam):null,flash:gun&&!reduced?player.flash:0,
+    shadows:graphics.shadows,softRange:qualityStep?0:graphics.softRange});
+}
 const hud=$('effects').getContext('2d');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let screenName='menu',clock=0,lastFrame=0,paused=false,paint,lookoutMesh;
+let screenName='menu',clock=0,lastFrame=0,nextFrame=0,menuTime=0,paused=false,paint,lookoutMesh;
 let cssWidth,cssHeight,frameID,endingTime=0,software=false;
-let qualityStep=0,frameSum=0,samples=0,fastWindows=0;
+let qualityStep=0,frameSum=0,samples=0,fastWindows=0,slowFrames=0;
+const profiles={
+  low:{pixels:900000,dpr:1.25,cpu:135000,shadows:512,softRange:0,detail:30},
+  balanced:{pixels:1380000,dpr:1.55,cpu:185000,shadows:1024,softRange:26,detail:38},
+  high:{pixels:2050000,dpr:2,cpu:245000,shadows:2048,softRange:35,detail:48}
+};
+const quality=$('quality'),showFps=$('show-fps'),fpsLabel=$('fps'),fpsLimit=$('fps-limit');
+const graphicsKey='plaza.graphics.v1';
+try{
+  const saved=JSON.parse(localStorage.getItem(graphicsKey));
+  if(Object.hasOwn(profiles,saved?.quality))quality.value=saved.quality;
+  if([0,30,45,60].includes(saved?.limit))fpsLimit.value=String(saved.limit);
+  showFps.checked=saved?.fps===true;
+}catch{}
+let graphics=profiles[quality.value],gpuName='',lastStats='';
+const framePeriod=()=>Number(fpsLimit.value)?1000/Number(fpsLimit.value):0;
+let playPeriod=framePeriod();
+const intervals=new Float32Array(240);
+function resetSampling(){
+  frameSum=samples=fastWindows=slowFrames=0;
+  lastStats='';
+  fpsLabel.hidden=true;
+}
+function showPerformance(){
+  const backend=software?'Software renderer':`WebGL 2${gpuName?' · '+gpuName:''}`;
+  const size=screenName==='play'?` · ${canvas.width} × ${canvas.height}`:'';
+  $('performance-info').textContent=paint?backend+size+lastStats:'';
+}
+quality.onchange=showFps.onchange=fpsLimit.onchange=()=>{
+  playPeriod=framePeriod();
+  try{localStorage.setItem(graphicsKey,JSON.stringify({quality:quality.value,fps:showFps.checked,limit:Number(fpsLimit.value)}));}catch{}
+  if(graphics!==profiles[quality.value]){
+    graphics=profiles[quality.value];
+    qualityStep=0;
+    if(paint)resize();
+  }
+  resetSampling();
+  showPerformance();
+};
 let enabled=true,audio,noise;
 const shotFiles={pistol:'audio/pistol.wav',rifle:'audio/m4.wav',shotgun:'audio/shotgun.mp3',sniper:'audio/sniper.wav'};
 const shotVol={pistol:.72,rifle:.78,shotgun:.58,sniper:.95};
@@ -113,36 +187,52 @@ function sound(kind,range=0){
   }
 }
 function sizeScene(){
-  const budget=software?(screenName==='play'?185000:1100000):1380000;
-  const full=Math.min(devicePixelRatio,1.55,Math.sqrt(budget/(cssWidth*cssHeight)));
-  const scale=software||screenName!=='play'?full:full*[1,1,.85,.72][qualityStep];
+  const budget=software?(screenName==='play'?graphics.cpu:1100000):graphics.pixels;
+  const full=Math.min(devicePixelRatio,software?1.55:graphics.dpr,Math.sqrt(budget/(cssWidth*cssHeight)));
+  const scale=screenName!=='play'?full:full*[1,1,.85,.72][qualityStep];
   const w=Math.round(cssWidth*scale),h=Math.round(cssHeight*scale);
   if(canvas.width!==w)canvas.width=w;
   if(canvas.height!==h)canvas.height=h;
 }
 // Trim shadow filtering and distant fittings first. Keep the reticle at HUD resolution.
 function adaptScale(elapsed){
-  frameSum+=Math.min(55,elapsed);
-  if(++samples<45)return;
+  intervals[samples++]=elapsed;
+  frameSum+=elapsed;
+  // Intentional waits at 30/45 FPS are not rendering misses.
+  const slow=Math.max(software?36:24,playPeriod*1.12);
+  if(elapsed>slow)slowFrames++;
+  if(frameSum<1000&&samples<intervals.length)return;
   const avg=frameSum/samples,prev=qualityStep;
-  frameSum=samples=0;
-  fastWindows=avg<18?fastWindows+1:0;
-  if(avg>27)qualityStep=Math.min(3,prev+1);
-  else if(fastWindows>=8){
-    qualityStep=Math.max(0,prev-1);
+  if(showFps.checked){
+    const fps=`${Math.round(1000/avg)} FPS`;
+    const p95=intervals.subarray(0,samples).sort()[Math.ceil(samples*.95)-1];
+    fpsLabel.textContent=fps;
+    fpsLabel.hidden=false;
+    lastStats=` · ${fps} · p95 ${Math.round(p95)} ms`;
+  }
+  // Require repeated misses, then recover slowly to avoid oscillation.
+  const trimShadows=!software&&graphics.softRange>0;
+  fastWindows=avg<Math.max(software?24:18,playPeriod*1.05)?fastWindows+1:0;
+  if(slowFrames>=3&&avg>slow){
+    qualityStep=prev===0&&!trimShadows?2:Math.min(3,prev+1);
+  }
+  else if(fastWindows>=7){
+    qualityStep=prev===2&&!trimShadows?0:Math.max(0,prev-1);
     fastWindows=0;
   }
+  frameSum=samples=slowFrames=0;
   if(prev!==qualityStep)sizeScene();
 }
 function resize(){
   cssWidth=innerWidth;cssHeight=innerHeight;
-  frameSum=samples=fastWindows=0;
+  resetSampling();
   sizeScene();
   const dpr=Math.min(2,devicePixelRatio);
   hud.canvas.width=cssWidth*dpr;hud.canvas.height=cssHeight*dpr;
   hud.setTransform(dpr,0,0,dpr,0,0);
   hudLayout.apply();
   if(paint)render();
+  if($('help').open)showPerformance();
 }
 const keys=new Set();
 let stickId=null,turnId=null,fireId=null;
@@ -336,6 +426,7 @@ function controls(dt){
 }
 function scene(name) {
   screenName=name;
+  resetSampling();
   clearInput();
   document.body.dataset.screen=name;
   $('menu').hidden=name!=='menu';
@@ -343,12 +434,11 @@ function scene(name) {
   $('ending').hidden=name!=='ending';
   $('defeat').hidden=name!=='defeat';
   $('guide').hidden=name!=='menu';
-  if(name==='menu')setMode(gameMode);
+  if(name==='menu'){menuTime=0;setMode(gameMode);}
   if(name==='play'){hudLayout.apply();document.activeElement?.blur();}
   lastFrame=0;
   if(software)resize();
   else{
-    frameSum=samples=fastWindows=0;
     sizeScene();
   }
   scheduleFrame();
@@ -430,7 +520,7 @@ $('full').onclick=$('full-pause').onclick=()=>setFull(!document.fullscreenElemen
 document.onfullscreenchange=syncFull;
 function openHelp(){
   if(paused||screenName==='ending')return;
-  paused=true;clearInput();
+  paused=true;cancelAnimationFrame(frameID);clearInput();
   const inGame=screenName==='play';
   if(inGame)audio?.suspend();
   $('help-title').textContent=inGame?'Mission paused':'How to play';
@@ -439,6 +529,11 @@ function openHelp(){
   $('exit').hidden=!inGame;
   $('mute').hidden=!inGame;
   $('full-pause').hidden=!inGame||!document.fullscreenEnabled;
+  const actions=$('help').querySelector('.help-actions');
+  const guide=$('help').querySelector('dl');
+  if(inGame)guide.before(actions);
+  else guide.after(actions);
+  showPerformance();
   $('help').showModal();
 }
 $('guide').onclick=$('pause').onclick=openHelp;
@@ -455,7 +550,8 @@ $('help').onclose=()=>{
 window.addEventListener('blur',()=>{if(screenName==='play')openHelp();});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&screenName==='play')openHelp();
-  if(!document.hidden)scheduleFrame();
+  if(document.hidden)cancelAnimationFrame(frameID);
+  else{lastFrame=0;scheduleFrame();}
 });
 function win(){
   endingTime=0;
@@ -489,7 +585,7 @@ function gunMount(side){
     -.72+recoil,-side*aspect*(.025+.024*p.ads),.016+.12*portrait+recoil,-side*.045);
 }
 let muzzleTip;
-function weaponView() {
+function weaponView(start) {
   const p=player,ads=p.ads,bob=p.stride*sin(p.phase)*.013;
   if(twinGuns()){
     const size=Math.min(1,1.48*cssWidth/cssHeight);
@@ -499,7 +595,7 @@ function weaponView() {
       mount[1]=mul(mount[1],size);mount[2]=mul(mount[2],size);
       gatling(mount,side,reduced?0:p.spin,size);
     }
-    return mesh();
+    return mesh.view(start);
   }
   const dip=(p.gun.reload?sin(Math.PI*p.reload/p.gun.reload):0)+sin(Math.PI*p.switching/.37);
   const narrow=clamp(cssWidth/cssHeight,.5,1);
@@ -533,7 +629,7 @@ function weaponView() {
   }
   muzzleTip=tip;
   if(p.flash&&!input.preview)burst(world,tip,1);
-  return mesh();
+  return mesh.view(start);
 }
 function drawKiller(){
   const k=mission.killer;
@@ -553,6 +649,7 @@ function drawKiller(){
   hud.fill();hud.stroke();
 }
 function renderPlay(){
+  mesh.reset();
   const p=player,m=mission,driving=!!m.driving,c=m.car;
   const fall=p.hp?0:reduced?1:1-clamp(m.finish/1.1,0,1);
   const ease=1-(1-fall)**3;
@@ -637,7 +734,7 @@ function renderPlay(){
     groundSpot(c.x,c.y||0,c.z,.64,.47,c.yaw);
     civilian(frame(world,c.x,c.y||0,c.z,c.yaw),c,c.phase,c.stride,m.time);
   }
-  const farModel=scoped()?110:p.ads>.5?55:qualityStep||software?30:38;
+  const farModel=scoped()?110:p.ads>.5?55:qualityStep||software?30:graphics.detail;
   for(const e of actors) {
     if((!e.hp&&!e.death)||(e===romelo&&(driving||distance(p,e)<.95))||!inView(e,225))continue;
     const fall=e.hp?0:1-e.death/.68;
@@ -660,7 +757,9 @@ function renderPlay(){
     }else box(world,...s.pos,.054,.052,.048,0x1ffe592);
   }
   muzzleTip=null;
-  paint(cam,lens,mesh(),driving||!p.hp||p.climbing||scoped()?null:weaponView());
+  const objects=mesh.view();
+  const gun=driving||!p.hp||p.climbing||scoped()?null:weaponView(objects.length);
+  drawView(cam,lens,objects,gun);
   if(screenName==='play'&&!hudLayout.editing)drawHud();
   else if(screenName==='defeat'&&m.killer)drawKiller();
 }
@@ -674,11 +773,10 @@ function poster(win) {
   const cam=frame(view,0,win?9.35:9.51,0,sway,-(win?(narrow?.276:.124):narrow?.245:.149));
   const z=win?(narrow?Math.max(3.36,1.55/aspect):2.85):narrow?2.34:1.69;
   const center=win?(narrow?0:aspect*.222*z):aspect*(narrow?.171:.231)*2*z*Math.tan(fov*.5);
+  mesh.reset(lookoutMesh);
   soldier(frame(view,center,8,-z,-.93),'Wella',0,0,t,'poster');
   if(!win)chopper(frame(view,-8+sin(t*.21)*5,21+sin(t)*.6,-74,-1.96,-.13,-.15),t);
-  const dynamic=mesh(),objects=new Float32Array(lookoutMesh.length+dynamic.length);
-  objects.set(lookoutMesh);objects.set(dynamic,lookoutMesh.length);
-  paint(cam,fov,objects,null);
+  drawView(cam,fov,mesh.view(),null);
 }
 function line(x,y,u,v,color,w=2){
   hud.strokeStyle=color;hud.lineWidth=w;hud.beginPath();hud.moveTo(x,y);hud.lineTo(u,v);hud.stroke();
@@ -718,7 +816,7 @@ let mapX,mapZ,mapScale,mapDrag;
 for(const [i,d] of districts.entries())$('destination').add(new Option(d.name,i));
 function openMap(){
   if(!playable())return;
-  paused=true;clearInput();audio?.suspend();
+  paused=true;cancelAnimationFrame(frameID);clearInput();audio?.suspend();
   mapX=player.x;mapZ=player.z;mapScale=1.15;
   $('destination').value='';
   cityMap.showModal();drawMap();
@@ -1391,63 +1489,81 @@ function render(){
 }
 function scheduleFrame(){
   cancelAnimationFrame(frameID);
-  if(!paint||(software&&screenName==='menu'))return;
+  if(!paint||paused||document.hidden||(software&&screenName==='menu'))return;
   frameID=requestAnimationFrame(tick);
 }
 function tick(now) {
   if(paused||document.hidden)return;
-  const elapsed=lastFrame?now-lastFrame:16;
-  const budget=screenName==='play'?0:40;
-  if(elapsed>=budget||!lastFrame){
+  const period=screenName==='play'?playPeriod:screenName==='menu'?1000/15:40;
+  if(!lastFrame||!period||now+.5>=nextFrame){
+    // Carry fractional deadlines across refreshes (e.g. 60 FPS on 144 Hz).
+    // After a stall, start a new cadence instead of chasing missed frames.
+    nextFrame=(lastFrame&&now-nextFrame<period?nextFrame:now)+period;
+    const elapsed=lastFrame?now-lastFrame:16;
+    if(screenName==='play'&&lastFrame&&elapsed>0)adaptScale(elapsed);
     lastFrame=now;
     let dt=Math.min(elapsed*.001,.16);
     clock+=dt;
     if(screenName==='play'){
-      if(!software)adaptScale(elapsed);
       controls(dt);
       while(dt>0&&screenName==='play'){
         const step=Math.min(dt,1/45);
         simulate(step);dt-=step;
       }
     } else if(screenName==='ending')endingTime+=dt;
+    else if(screenName==='menu')menuTime+=dt;
     render();
   }
-  if(screenName==='play'||(!reduced&&(screenName==='menu'||screenName==='ending'&&endingTime<6)))scheduleFrame();
+  if(screenName==='play'||(!reduced&&(screenName==='menu'&&menuTime<10||screenName==='ending'&&endingTime<6)))scheduleFrame();
 }
-function useSoftware(land){
+function useSoftware(land,gl){
   software=true;
   if(gl){
+    if(!gl.isContextLost())gl.getExtension('WEBGL_lose_context')?.loseContext();
     const next=canvas.cloneNode(false);
     canvas.replaceWith(next);
     canvas=next;
   }
-  paint=softwareRenderer(land);
+  paint=softwareRenderer(canvas,$('pano'),land);
 }
-async function init(){
-  await Promise.all([$('pano').decode(),document.fonts.load('40px Anton'),document.fonts.load('700 16px Condensed')]);
-  landscape();
-  bannerLetters();
-  const land=mesh();
-  // Give the browser time for taps between the expensive first-frame passes.
-  await new Promise(resolve=>setTimeout(resolve,0));
-  buildGrid();
-  lookout();
-  lookoutMesh=mesh();
+function initRenderer(land,gl){
   // SwiftShader can lose its context on the first shadow pass in Termux.
   const info=gl?.getExtension('WEBGL_debug_renderer_info');
-  if(gl&&!gl.isContextLost()&&!(info&&/SwiftShader/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))){
+  gpuName=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'';
+  if(gl&&!gl.isContextLost()&&!/SwiftShader/i.test(gpuName)){
     try{
-      paint=renderer(land);
+      paint=renderer(gl,$('pano'),mesh.packTerrain(land),graphics.shadows);
       canvas.addEventListener('webglcontextlost',()=>{
-        useSoftware(land);resize();scheduleFrame();
+        useSoftware(land,gl);resize();scheduleFrame();
       },{once:true});
     }catch{
-      useSoftware(land);
+      useSoftware(land,gl);
     }
-  }else useSoftware(land);
-  // Only moving models need scratch vertices from here on.
-  vertices=new Float32Array(524288);
-  await new Promise(resolve=>setTimeout(resolve,0));
+  }else useSoftware(land,gl);
+}
+const yieldStartup=()=>globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0));
+async function init(){
+  // Probe before the asset wait, separate from the software shadow bake.
+  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
+  await Promise.all([$('pano').decode(),document.fonts.load('40px Anton'),document.fonts.load('700 16px Condensed')]);
+  let start=performance.now();
+  for(const build of terrainPasses){
+    build();
+    if(performance.now()-start>=12){
+      await yieldStartup();
+      start=performance.now();
+    }
+  }
+  bannerLetters(document.createElement('canvas'));
+  const land=mesh.snapshot();
+  await yieldStartup();
+  buildGrid();
+  lookout();
+  lookoutMesh=mesh.snapshot();
+  await yieldStartup();
+  initRenderer(land,gl);
+  mesh.release();
+  await yieldStartup();
   resize();
   $('deploy').firstChild.textContent='Deploy';
   $('deploy').disabled=false;

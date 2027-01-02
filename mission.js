@@ -359,7 +359,7 @@ function begin(mode=gameMode) {
   if(mission?.closed.size){
     for(const d of mission.closed)d.hp=0;
     mission.closed.clear();
-    buildGrid();
+    grid.set(openGrid);
   }
   for(const d of doors)d.changed=undefined;
   gameMode=mode==='zombies'?'zombies':'campaign';
@@ -563,7 +563,7 @@ function setDoor(d,closed){
     d.hp=0;mission.closed.delete(d);
   }
   d.changed=mission.time;
-  buildGrid();
+  updateDoorLinks();
   for(const p of [...actors,...mission.pets,...mission.civilians])p.plan=0;
   sound('load');
 }
@@ -795,6 +795,7 @@ function sees(a,b) {
 // Two-metre cells covering all districts, with four edge bits.
 const cols=(navBounds.right-navBounds.left)/2,rows=(navBounds.bottom-navBounds.top)/2;
 const grid=new Uint8Array(cols*rows);
+const openGrid=new Uint8Array(grid.length);
 const cell=(x,z)=>clamp(Math.floor((z-navBounds.top)/2),0,rows-1)*cols+
   clamp(Math.floor((x-navBounds.left)/2),0,cols-1);
 const waypoint=i=>({x:navBounds.left+1+2*(i%cols),z:navBounds.top+1+2*Math.floor(i/cols)});
@@ -802,9 +803,8 @@ function buildGrid() {
   if(!spatial)buildSpatial();
   grid.fill(0);
   const stride=2*cols,solid=new Uint8Array(stride*2*rows);
-  const panels=mission?.closed.size?[...mission.closed].map(d=>d.panel):[];
-  for(const b of blocks.concat(panels)){
-    if(b.y>=2||b.tread&&b.h<=.65)continue;
+  function raster(b,door){
+    if(b.y>=2||b.tread&&b.h<=.65)return;
     const left=Math.max(1,Math.floor(b.x0-.47-navBounds.left)+1);
     const right=Math.min(stride,b.x1+.47-navBounds.left);
     const top=Math.max(1,Math.floor(b.z0-.47-navBounds.top)+1);
@@ -814,12 +814,21 @@ function buildGrid() {
         const dx=navBounds.left+x-b.x,dz=navBounds.top+z-b.z;
         if(abs(dx*b.ux+dz*b.uz)>=b.hw+.47||abs(-dx*b.uz+dz*b.ux)>=b.hl+.47)continue;
       }
-      solid[z*stride+x]=1;
+      if(!door){solid[z*stride+x]=1;continue;}
+      // Odd coordinates are cell centers; even coordinates bisect links.
+      const i=(z>>1)*cols+(x>>1);
+      if(x%2&&z%2)door.links.push(i,15,i-1,1,i+1,2,i-cols,4,i+cols,8);
+      else if(z%2)door.links.push(i-1,1,i,2);
+      else if(x%2)door.links.push(i-cols,4,i,8);
     }
   }
+  for(const b of blocks)raster(b);
+  for(const d of doors){
+    d.links=[];
+    raster(d.panel,d);
+  }
   for(let i=0;i<grid.length;i++) {
-    const {x,z}=waypoint(i);
-    const j=(z-navBounds.top)*stride+x-navBounds.left;
+    const j=(2*Math.floor(i/cols)+1)*stride+2*(i%cols)+1;
     if(solid[j])continue;
     if(i%cols&&!solid[j-1]&&!solid[j-2]){
       grid[i]|=2;grid[i-1]|=1;
@@ -827,6 +836,15 @@ function buildGrid() {
     if(i>=cols&&!solid[j-stride]&&!solid[j-2*stride]){
       grid[i]|=8;grid[i-cols]|=4;
     }
+  }
+  openGrid.set(grid);
+  if(mission?.closed.size)updateDoorLinks();
+}
+function updateDoorLinks(){
+  // Reapply every closed panel so overlapping blockers survive a single opening.
+  grid.set(openGrid);
+  for(const {links} of mission.closed){
+    for(let j=0;j<links.length;j+=2)grid[links[j]]&=~links[j+1];
   }
 }
 function nearestCell(p) {

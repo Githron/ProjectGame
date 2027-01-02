@@ -1,4 +1,5 @@
 'use strict';
+const $ = id => document.getElementById(id);
 const hudLayout=(()=>{
   const names={fire:'Fire',stick:'Joystick',sprint:'Sprint',aim:'Aim',jump:'Jump',crouch:'Crouch',crawl:'Crawl / lean',reload:'Reload',frag:'Grenade',heal:'Heal',
     swap:'Pistol',primary:'Primary weapon',pause:'Pause',vitals:'Health',remaining:'Hostiles',radar:'Radar',toast:'Alerts',radio:'Radio'};

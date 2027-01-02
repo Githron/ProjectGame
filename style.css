@@ -66,7 +66,10 @@ body[data-screen=play] #tools{display:none}
 #hud>*{position:absolute;opacity:var(--alpha,1)}
 #look,#stick{pointer-events:auto}
 #look{cursor:crosshair}
-#pause{right:var(--edge);top:var(--top)}
+#pause{right:var(--edge);top:var(--top);flex-direction:column}
+#pause:has(#fps:not([hidden])){background:var(--panel)}
+#pause:has(#fps:not([hidden])) svg{height:42%}
+#fps{font:700 12px/1.15 Condensed,sans-serif;white-space:nowrap;color:var(--mint);font-variant-numeric:tabular-nums}
 #radar{inset:var(--top) calc(var(--edge) + clamp(44px,6vmin,58px) + 12px) auto auto;width:clamp(66px,20.4vmin + 2px,124px);height:auto;aspect-ratio:1;border-radius:50%}
 #radar,#atlas{pointer-events:auto;cursor:pointer}
 #radar:focus-visible,#difficulty:focus-visible,#destination:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
@@ -230,6 +233,17 @@ dialog::backdrop{background:#040b15be}
   #map .map-bar{gap:5px;padding-inline:7px}
 }
 dialog h2{font-size:2em;letter-spacing:.025em;color:var(--gold);margin-bottom:.39em}
+.graphics{clear:both;display:flex;align-items:center;flex-wrap:wrap;gap:0 1em;margin:.8em 0;padding:.5em 0;border-block:1px solid #40535e}
+.graphics label{display:flex;align-items:center;gap:.4em;min-height:44px;cursor:pointer}
+.graphics select{min-height:44px;background:#213c48;border:1px solid #647d86;color:#fffaf0;padding:0 .45em;font:700 16px Condensed,sans-serif}
+#show-fps{margin:0;width:20px;height:20px;accent-color:var(--mint)}
+.graphics :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+#performance-info{flex-basis:100%;color:#c8d6de;font-size:14px;overflow-wrap:anywhere}
+@media(max-width:510px){
+  .graphics{display:grid;grid-template-columns:1fr 1fr;gap:.25em .8em;font-size:14px}
+  .graphics label:has(select){display:grid;gap:.25em}
+  .graphics label:last-of-type,#performance-info{grid-column:1/-1}
+}
 dl{margin:1.25em 0;display:grid;grid-template-columns:auto 1fr;gap:.68em 1em}
 dt{color:var(--gold);text-transform:uppercase;font-family:Condensed,sans-serif}
 .help-actions{display:flex;align-items:center;gap:1.4em}
