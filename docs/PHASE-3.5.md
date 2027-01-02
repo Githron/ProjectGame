@@ -308,11 +308,206 @@ Neither build held 60 FPS under this thermal throttling.
 
 ## Limitations and pending checks
 
-- **Not a clean 60 FPS acceptance run**: thermal throttling prevented either
-  build from reaching 60 FPS. Re-run after cooling (target
-  `sdm-skin-therm <= 41 °C`, `battery <= 39 °C`) to confirm full Balanced/60
-  acceptance like Phases 3.5.1 and 3.5.2.
+- **Accepted on parity**: user accepted Phase 3.5.3 parity from the throttled
+  run and native replay to proceed to Phase 3.5.4 (a clean cooled 60 FPS rerun
+  remains optional).
 - Visually review
   `$PREFIX/tmp/opencode/plaza353.pTpPZx/vehicles-weapons-comparison.jpg`
   (direct image inspection was not performed in this session).
 - Lighthouse and long-session thermal/battery checks remain pending.
+
+# Phase 3.5.4 — Vegetation
+
+Baseline: completed Phase 3.5.3 working build (`$PREFIX/tmp/opencode/plaza354.Lkx02t/baseline/`).
+
+## Changes
+
+- **`island.js`** (`+3,386` bytes; `Protect-Wella.html` `1,030,633` bytes,
+  `+3,386` over Phase 3.5.3):
+  - `tintLeaf()`: channel-clamped RGB tint helper returning `mat.leaf`.
+  - `palm()`: flared ringed trunk (`8` segments, `7` sides, uncapped), green
+    crownshaft, `4` clustered coconuts (`dome(..., 5, 2, true)`), tiered
+    arching fronds (drooping skirt / upright crown), `5`-step V-folded leaflets
+    with single-triangle tips and winding-matched upward normals.
+  - `tree()`: curved flared `3`-segment trunk, `3` buttress roots, elbow-bent
+    forked primary boughs + `3` secondary twigs, and broad layered `loft()`
+    rain-tree/acacia umbrella pads (`4` main `5×10` pads + `12` tilted `4×8`
+    sub-lobes) replacing `stone()` blobs and loose fringe triangles.
+  - `tuft()`: radial 3D blades with deterministic golden-angle orientation and
+    winding-matched upward normals.
+  - `planters` (`sites.planters`): collider-only `wall()`, chamfered
+    `bevelBox()` curb and overhanging lip, recessed dark soil (`mat.turf`), and
+    `8` curved tropical shrub blades (`mat.leaf`).
+- Exact `rand()`/`choose()` counts, colliders, `shadeSites`, navigation grid,
+  and `seed` are unchanged.
+
+## Static geometry and verification
+
+- Static mesh: `277,029 → 282,575` tris (`+5,546`, `+2.00%`;
+  `26,594,784 → 27,127,200` bytes). `lookout`: `3,050 → 2,974` tris (`-76`).
+  - `palm()` (`83` static): `43,160 → 40,006` (`520 → 482` tris/palm).
+  - `tree()` (`40` static): `24,000 → 31,200` (`600 → 780` tris/tree).
+  - `tuft()` (`200` static): `1,800 → 1,800` (`9` tris/tuft).
+  - `planters` (`15` static): `360 → 1,860` (`24 → 124` tris/planter).
+- World parity: all `11` world/grid/seed keys matched Phase 3.5.3.
+- Vertex/normal audit: `flips: {}`, `badLen: 0`, `zeroN: 426` (unchanged from
+  baseline). Fixed initial `tuft()` normal hemisphere inversion and tightened
+  `pad()` vertical profile before final captures.
+- `node mission-check.cjs`: passed all `15` simulation groups before the
+  zero-triangle `pad()` vertical profile tweak (parity and normal audits were
+  re-run on the final bytes). Offline asset check passed.
+- WebGL draw calls unchanged (`drive` 29, `gate` 29, `combat` 26, `night` 15,
+  `arcade` 25, `path` 25).
+- Captures: `12` scenes × `2` backends (`gles` + `cpu`) showed `0` dark drops;
+  new white pixels in `garden` (`148`), `gate` (`116`), `veg_tuft` (`12`),
+  `combat` (`11`), and `plaza` (`1`) are sunlit sky/horizon pixels exposed
+  under the lifted canopies. Comparison board:
+  `$PREFIX/tmp/opencode/plaza354.Lkx02t/vegetation-comparison.jpg`.
+- Native Adreno 619 `AB=1` replay (`median / p95 ms`, from
+  `$PREFIX/tmp/opencode/plaza354.Lkx02t/first-gles/ab.json`):
+  - `drive`: `12.94 / 14.90 → 12.90 / 15.12`
+  - `gate`: `14.54 / 16.78 → 14.62 / 16.62`
+  - `combat`: `14.20 / 15.76 → 13.93 / 16.20`
+  - `night`: `11.78 / 13.34 → 11.95 / 13.41`
+  - `arcade`: `13.34 / 15.42 → 13.56 / 15.09`
+  - `path`: `13.33 / 15.07 → 13.35 / 15.09`
+- Playwright suite (`software`, isolated copy matched workspace):
+  - `qa` smoke: `1,412 → 2,126 ms` (note: cold software `landscape` spike
+    `288 → 588 ms` while thermals were elevated).
+  - WebGL fallbacks OK: `loss`, `shader`, `none`.
+  - `check.cjs`: `844` (`115.2 s`), `1280` (`115.5 s`), `360 offline`
+    (`157.3 s`) playthroughs passed; `66` layout checks and `19` axe audits
+    clean (`errors: []`).
+
+## Limitations and pending checks
+
+- **Pending cool Redmi Chrome 60 FPS check**: device ended the Playwright suite
+  at `gpuss-0 59.7 °C`, `gpuss-1 58.5 °C`, `sdm-skin-therm 50.4 °C`,
+  `battery 43.7 °C`. Wait until `sdm-skin-therm <= 41 °C` and
+  `battery <= 39 °C` before running the Balanced/60 ABBA Chrome comparison.
+- Direct visual pixel inspection was unavailable in this session (image read
+  was offloaded); review
+  `$PREFIX/tmp/opencode/plaza354.Lkx02t/vegetation-comparison.jpg`.
+- Lighthouse and long-session thermal/battery checks remain pending.
+
+# Phase 3.5.5 — Asset pipeline and engine evaluation
+
+Baseline: Phase 3.5.4 working build (`Protect-Wella.html` `1,030,633` bytes;
+no runtime code or dependencies changed in this milestone).
+
+## Decision
+
+**Retain the custom WebGL2 engine (`render.js`) and Canvas2D software fallback
+(`software.js`). Do not migrate to Three.js, and do not add a runtime GLB/glTF
+loader.** Use a **build-time** GLB/glTF → `32-byte` engine mesh converter only
+when the first bespoke landmark asset is introduced (Phase 5+).
+
+## Evidence from the codebase
+
+| Metric | Current value |
+| --- | --- |
+| Total source | `7,870` lines across `10` JS files, `style.css`, `index.html`, `package.py` |
+| Renderer size | `render.js` `430` lines (`18 KB`); `software.js` `311` lines (`14 KB`) |
+| Geometry / materials | `geometry.js` `306` lines (`13 KB`); `materials.js` `76` lines (`3.6 KB`) |
+| External dependencies | `0` (plain `<script defer>`, no bundler, no ES modules) |
+| Offline single-file build | `Protect-Wella.html` `1,030,633` bytes (`~1.01 MB`, via `package.py`) |
+| Embedded raw assets | `fonts/` `92 KB` (`3` woff2 + OFL), `sky.webp` `201 KB`, `audio/` `228 KB` |
+| Static world buffer | `282,575` tris / `27,127,200` bytes (`25.87 MB`, `32`-byte stride) |
+| Draw calls / frame | `15–29` (`drive` 29, `gate` 29, `combat` 26, `night` 15, `arcade` 25, `path` 25) |
+| Warm Adreno 619 replay (3.5.4) | `11.95–14.62 ms` median (`gate` tightest at `14.62 / 16.62 ms` p95) |
+| Clean Redmi 15 5G runs (3.1–3.5.2) | `59.39–59.76 FPS` at `1612 × 744`, `28 ms` p95; one interval over 50 ms in 3.1, none in the subsequent acceptance runs through 3.5.2 |
+
+## Engine comparison
+
+- **Three.js (deferred)**: this was an architecture review. No Three.js
+  build was benchmarked, so size, startup and FPS differences are unknown.
+  An offline bundle could inline JavaScript without base64. A trial would
+  need to demonstrate shared geometry with Canvas2D, equivalent lighting,
+  shadows and weapon depth, and matched Redmi measurements.
+- **Custom WebGL2 + `software.js` (retained)**:
+  - The measured scenes used `15–29` draw calls and a single shared
+    `32`-byte vertex format (`vec3 pos`, `vec4 color+mat`, `snorm8x3` normal +
+    `0` pad byte), clean `file://` offline distribution, and full budget
+    control for Phase 4 (OSM import) and Phase 6 (LOD/streaming).
+  - **Revisit trigger**: compare a representative district if textured
+    materials or skeletal animations warrant a trial. Preserve fallback support.
+
+## GLB/glTF asset pipeline
+
+- **Runtime GLB loading**: deferred/avoided for now — binary fetches break
+  offline `file://` playback without base64 bloat, and `software.js` lacks
+  UV/PBR/skinning paths.
+- **Recommended path (build-time bake, avoiding runtime glTF parsing)**:
+  1. Author original/CC0 landmarks (e.g., cathedral spires, Capitol facade,
+     jeepney shell, statues) in Blender and export GLB 2.0 (triangles, vertex
+     colors or material-ID map, optional simplified collision hull).
+  2. Convert at build time using a stdlib-only Python script (write when the
+     first actual GLB landmark exists — not before) into our exact `32`-byte
+     packed layout (`vec3 pos`, `vec4 color+mat`, `snorm8x3` normal + `0` pad).
+  3. Run the existing finite/pad/unit-normal/winding audit before merging.
+  4. Ship as compact JS data (or, once Phase 6 streaming lands, zero-parse
+     `.bin` chunks uploaded straight into `gl.bufferData`).
+- Target the same input for both renderers. Measure decoding, uploads,
+  memory and draw calls with the first asset.
+
+## Asset licensing & provenance status
+
+| Asset | Status |
+| --- | --- |
+| `fonts/` (`anton`, `barlow`, `barlowcondensed` `.woff2`) | SIL OFL notices in `fonts/*-OFL.txt`, embedded by `package.py`. |
+| `sky.webp` (`201 KB`) | Documented in `sky.webp.json` (original procedural NumPy/Pillow panorama, seed `2900`). |
+| `audio/` (`pistol.wav`, `m4.wav`, `shotgun.mp3`, `sniper.wav`, `228 KB`) | **No source/license manifest yet** (flagged in Phase 0); verify provenance or replace before public release. |
+| Procedural JS world, models, and `surfaceMaps()` | Original repository code. |
+| OpenStreetMap references (Phase 4 import) | Record ODbL attribution (`© OpenStreetMap contributors`) when real OSM data files are imported. |
+
+## Budget guardrails for Phases 4–6
+
+- **Static mesh buffer**: `282,575` tris / `25.87 MB` now — stay under
+  `~350k` tris / `~32 MB` until Phase 6 LOD/streaming is added.
+- **Offline HTML**: `1,030,633` bytes (`~1.01 MB`) now — keep under `~2 MB`
+  before splitting optional external chunks.
+- **Draw calls**: `15–29` now — keep `<= 45` on Balanced/60.
+- **Tightest scene**: `gate` (`14.62 ms` median / `16.62 ms` p95 warm on
+  Adreno 619); avoid new full-screen alpha, extra shadow, or post-process
+  passes before Phase 6 LOD/streaming.
+- **Dynamic CPU rebuilds**: `models.js` rebuilds meshes every frame; evaluate
+  caching/static sub-buffers in Phase 6 rather than adding heavier per-frame
+  primitives.
+
+## Carryover pending items (before public release / next device check)
+
+- **Cool Redmi Chrome Balanced/60 acceptance run** for the cumulative Phase 3.5
+  build (3.5.4 ended at `sdm-skin-therm 50.4 °C`, `battery 43.7 °C`; this
+  evaluation read `53.1 °C` / `45.0 °C`). Wait until `sdm-skin-therm <= 41 °C`,
+  `battery <= 39 °C`.
+- Human visual review of the saved comparison boards (`plaza351`–`plaza354`).
+- `audio/` provenance manifest (or original/CC0 replacement).
+- Cool Lighthouse retest and long-session thermal/battery profiling.
+
+# Phase 3.5 stabilization
+
+Reference: the 1,030,633-byte Phase 3.5.4 build, also used for 3.5.5.
+
+- Each frond now ends in two distinct halves sharing the spine and tip.
+  This eliminated 1,411 coincident leaf triangles in the city and 34 in
+  the lookout without increasing the triangle count.
+- At clipped polygon edges, `surface()` sometimes calculated the lighting
+  of both triangles from a collapsed first triangle. Emit only surviving
+  triangles at float32 precision. This fixed 67 visible triangles and
+  removed 146 zero-area triangles. All nonzero horizontal triangles matched
+  the reference in position and RGB.
+- Static terrain before signs: 282,429 triangles, 27,113,184 bytes. Both
+  terrain and lookout passed finite vertex, padding and normal-length checks.
+  All 12 compared world records, including seed, grid and shade sites, matched.
+- All 15 simulation groups passed, including local regression checks for
+  duplicate foliage and missing terrain normals. The isolated offline
+  rebuild matched `Protect-Wella.html` byte for byte (1,030,851 bytes).
+- Verified nine matched views per renderer. Visual inspection of the
+  `$PREFIX/tmp/opencode/stabilize.6rtrp036/comparison.jpg`
+  showed fuller palm tips and readable gate, garden HUD and menu. Draw
+  counts matched in all seven measured gameplay views (15–29).
+- Playwright's isolated copy matched the final runtime files. All three
+  fallbacks, 844/1280 local and 360 offline playthroughs, 66 layouts and
+  19 axe audits passed with no reported browser errors.
+- Post-check sensors: 52.6 °C skin, 45.9 °C battery. Balanced/60 acceptance
+  remains pending a cooled Chrome run against the saved 3.5.4 baseline.

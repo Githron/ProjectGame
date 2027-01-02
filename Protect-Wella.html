@@ -1368,18 +1368,23 @@ const districts=[
   {name:'Lacson · North strip',label:'N',x:202,z:-511,r:82},
   {name:'Upper East Avenue',label:'E',x:690,z:-113,r:105}
 ];
-const park=[[-91.4,58.2],[-69,-56.5],[87.2,-56.4],[86.5,53.1],[78,61.7],[75.3,62.6],[28.2,61.9]];
-const stage=[[4.4,6.4],[3,3.9],[3.2,.9],[5.5,-1.8],[8.5,-2.4],[11.7,-.8],[13.1,2.6],[12.2,5.6],[9.4,7.6],[6.7,7.6]];
-const tiles=[[-46.9,8],[-47.6,16.6],[-33.4,17.1],[-22.8,14.8],[-8.8,16.2],[4.4,14.9],
-  [12.4,20.8],[39.9,18.2],[52.9,15.4],[58.8,4.1],[53,-5.5],[41.3,-6.5],[36.1,-13.1],
-  [20.8,-12.1],[11.2,-10.3],[-22.6,-12.5],[-32.9,-6.9],[-45.1,-5.9],[-47.4,-.1]];
+// BEGIN generated plaza
+// © OpenStreetMap contributors, ODbL. Rebuild with python -B map/import_plaza.py
+const park=[[-91.4,58.2],[-69.0,-56.5],[87.2,-56.4],[86.5,53.1],[78.0,61.7],[75.3,62.6],[28.2,61.9]];
+const stage=[[4.4,6.4],[3.0,3.9],[3.2,0.9],[5.5,-1.8],[8.5,-2.4],[11.7,-0.8],[13.1,2.6],[12.2,5.6],[9.4,7.6],[6.7,7.6]];
+const tiles=[[-46.9,8.0],[-47.6,16.6],[-33.4,17.1],[-22.8,14.8],[-8.8,16.2],[4.4,14.9],[12.4,20.8],[39.9,18.2],[52.9,15.4],[58.8,4.1],[53.0,-5.5],[41.3,-6.5],[36.1,-13.1],[20.8,-12.1],[11.2,-10.3],[-22.6,-12.5],[-32.9,-6.9],[-45.1,-5.9],[-47.4,-0.1]];
 const fountains=[[-22.9,31.8],[42.5,35.3],[-19.9,-32.5],[52.6,-30.1]];
+const plazaStatues=[[23.8,27.1],[14.8,-30.5]];
+const plazaRoads={"rizal":[[-71.9,-71.4],[-25.9,-69.5],[-0.5,-68.3],[28.4,-67.1],[99.7,-65.4]],"gatuslao":[[99.7,-65.4],[99.9,-43.3],[99.1,-12.8],[99.1,2.5],[97.3,55.9],[95.3,62.1],[92.8,65.4],[88.5,70.2],[80.8,75.4]],"gonzaga":[[-107.1,66.6],[-83.6,69.7],[-16.3,72.6],[-4.3,73.3],[7.4,73.4],[77.0,75.3],[80.8,75.4]],"sanJuan":[[-124.1,132.5],[-107.1,66.6],[-100.1,44.0],[-88.7,-3.3],[-84.7,-19.6],[-80.2,-39.6],[-76.6,-54.8],[-71.9,-71.4],[-55.7,-142.4]],"araneta":[[-4.3,73.3],[-15.3,197.3]],"cuadra":[[99.1,-12.8],[189.8,-9.6]]};
+const plazaBuildings={"cathedral":{"x":28.5,"z":-129.5,"w":24,"l":76,"floors":1},"gonzaga-arcade":{"x":14,"z":92,"w":16,"l":12,"floors":2},"gonzaga-cafe":{"x":38,"z":92,"w":16,"l":12,"floors":2},"gonzaga-hardware":{"x":64,"z":92,"w":18,"l":12,"floors":2},"bdo-gonzaga":{"x":-26,"z":89,"w":18,"l":12,"floors":3},"gonzaga-ancestral":{"x":118,"z":-48,"w":18,"l":14,"floors":2},"bays-center":{"x":-132,"z":-24,"w":24,"l":22,"floors":2},"central-market":{"x":148,"z":141,"w":46,"l":32,"floors":1},"lopues-araneta":{"x":14,"z":178,"w":42,"l":22,"floors":3}};
+const plazaFrontages=[[-55.8,-82,-40.2,-81.6,16,2,15056784],[-35.1,-96,6,-89.6,46,2,15193780],[50.2,-81.2,91.1,-79.5,30,3,8501946],[105.5,-75.7,132,-74.9,53,1,16039033],[106.1,-37.1,105.7,-18.6,25,3,13091496],[110,-6.7,109.9,11.1,26,5,13085581],[108.4,13.2,107.8,33.2,53,4,13138006],[117.7,56.7,118,77.5,18,2,14537110],[-36.5,81,-103,78.5,34,4,16109719],[-125.1,84,-181,81,61,3,12044220],[-122.6,82,-114.9,49.8,20,2,11759688],[-112,43,-109.7,31,10,2,13212278],[-118,28,-116,1,14,3,10205614],[-110,21,-103.2,6.6,5,1,14788689],[-108,-11,-105.3,-23.1,9,1,16176035],[-100.2,-33.1,-93.2,-62.1,11,2,12482644]];
+// END generated plaza
+// Preserve street order for the paving widths, extending the mapped core with authored links.
 const streets=[
-  [[-71.9,-71.4],[-25.9,-69.5],[-.5,-68.3],[28.4,-67.1],[99.7,-65.4],[148.9,-59.6],[201.6,-54.6],[302.6,-48.4],[381.4,-42.6],[493,-29.7]], // Rizal
-  [[111.5,-391.5],[111.2,-331.9],[109,-189],[102,-100.1],[99.7,-65.4],[99.9,-43.3],[99.1,-12.8],[99.1,2.5],[97.3,55.9],[95.3,62.1],[92.8,65.4],[88.5,70.2],[80.8,75.4]], // Gatuslao
-  [[-107.1,66.6],[-83.6,69.7],[-16.3,72.6],[-4.3,73.3],[7.4,73.4],[77,75.3],[80.8,75.4],[109.6,81.8],[201.8,80.7],[302.6,82.4],[492,82.7],[591.6,83],[646.2,105.1],[705,148],[764,195]], // Gonzaga
-  [[-124.1,132.5],[-107.1,66.6],[-100.1,44],[-88.7,-3.3],[-84.7,-19.6],[-80.2,-39.6],[-76.6,-54.8],[-71.9,-71.4],[-55.7,-142.4]], // San Juan
-  [[-4.3,73.3],[-15.3,197.3]],[[99.1,-12.8],[189.8,-9.6]],[[-71.9,-71.4],[-135,-73]],
+  [...plazaRoads.rizal,[148.9,-59.6],[201.6,-54.6],[302.6,-48.4],[381.4,-42.6],[493,-29.7]],
+  [[111.5,-391.5],[111.2,-331.9],[109,-189],[102,-100.1],...plazaRoads.gatuslao],
+  [...plazaRoads.gonzaga,[109.6,81.8],[201.8,80.7],[302.6,82.4],[492,82.7],[591.6,83],[646.2,105.1],[705,148],[764,195]],
+  plazaRoads.sanJuan,plazaRoads.araneta,plazaRoads.cuadra,[plazaRoads.rizal[0],[-135,-73]],
   [[80.8,75.4],[88.6,77],[96,81.8],[100.4,86.7],[104.3,96.7],[103.3,160]],
   [[97.3,55.9],[101.3,67.2],[105.2,76.7],[112.7,85.5],[190,84]],
   [[198.8,-428],[199.1,-392.4],[199.4,-332.6],[200.6,-187.1],[201.6,-54.6],[201.8,80.7],[203.5,198]], // Lacson
@@ -1410,18 +1415,7 @@ const streets=[
 const sites={
   commercial:[-1,-19],sari:[65,62],house:[-51,59],
   crossings:[[14,73.6,.026],[-83.6,69.7,.07],[28.4,-67.1,.031],[99,-12.8,1.58],[-88.7,-3.3,1.8]],
-  frontages:[
-    [-55.8,-82,-40.2,-81.6,16,2,0xe5bf90],[-35.1,-96,6,-89.6,46,2,0xe7d6b4],
-    [50.2,-81.2,91.1,-79.5,30,3,0x81baba],[105.5,-75.7,132,-74.9,53,1,0xf4bc79],
-    [106.1,-37.1,105.7,-18.6,25,3,0xc7c2a8],
-    [110,-6.7,109.9,11.1,26,5,0xc7ab8d],[108.4,13.2,107.8,33.2,53,4,0xc87856],
-    [117.7,56.7,118,77.5,18,2,0xddd196],
-    [-36.5,81,-103,78.5,34,4,0xf5d097],[-125.1,84,-181,81,61,3,0xb7c7bc],
-    [-122.6,82,-114.9,49.8,20,2,0xb37048],[-112,43,-109.7,31,10,2,0xc99a76],
-    [-118,28,-116,1,14,3,0x9bb9ae],[-110,21,-103.2,6.6,5,1,0xe1a851],
-    [-108,-11,-105.3,-23.1,9,1,0xf6d3a3],
-    [-100.2,-33.1,-93.2,-62.1,11,2,0xbe7854]
-  ],
+  frontages:plazaFrontages,
   boulevardBlocks:[
     [154,-115,32,26,3],[154,-255,34,30,2],[355,-125,44,28,2],[410,-120,42,26,3],
     [345,25,38,32,2],[440,25,38,30,3],[550,25,36,28,2],[650,-60,44,28,2],
@@ -1456,7 +1450,7 @@ const sites={
     [57,-52,8,.6],[83,26,.6,9],[-69,-5,.6,7],[-25,-5,6,.6],[8,29,5,.6]],
   parkLights:[[-45,13],[-33,-8],[-16,16],[25,18],[46,-6],[53,14],[32,-13],[-21,-12],
     [-62,55],[-42,56],[0,59],[28,58],[55,58],[81,43],[82,-13],[-11,-52],[22,-52],[-63,-50]],
-  statues:[[23.8,27.1],[14.8,-30.5]],
+  statues:plazaStatues,
   jeepneys:[[98,26,0xa43722,1],[95,-36,0x1b9393,1],[-87,-16,0xca3a1f,1],
     [-99,32,0x146983,1],[36,71,0xf4a328],[-25,70,0x138b78],[-42,-67,0xda8824],[62,-69,0x236594]],
   crates:[[4,62,1,2],[24,62,2],[-9,39,1,2],[44,9,2],[66,-34,1,2],[-43,24,2],
@@ -1470,20 +1464,20 @@ const sites={
   shops:[
     // Directly behind spawn along South Gonzaga St + BDO corner (enterable through to Downtown / Araneta Ave).
     // Stagger the cases along the starting aisle, with the M4 at the far end.
-    {id:'gonzaga-arcade',name:'Gonzaga Arcade',x:14,z:92,w:16,l:12,floors:2,wallColor:0xe0af78,trimColor:teal,awningColor:0xac3c23,doors:['n','s'],lootSpots:[
+    {id:'gonzaga-arcade',name:'Gonzaga Arcade',...plazaBuildings['gonzaga-arcade'],wallColor:0xe0af78,trimColor:teal,awningColor:0xac3c23,doors:['n','s'],lootSpots:[
       {x:11.25,y:0,z:91.05,kind:'shotgun'},
       {x:14.4,y:0,z:92.35,kind:'sniper'},
       {x:17.3,y:0,z:90.4,kind:'rifle'}
     ]},
-    {id:'gonzaga-cafe',name:'Gonzaga Café',x:38,z:92,w:16,l:12,floors:2,wallColor:0xead8b8,trimColor:0x247764,awningColor:0xe99823,doors:['n','s','w'],lootKind:'medkit'},
-    {id:'gonzaga-hardware',name:'Gonzaga Hardware',x:64,z:92,w:18,l:12,floors:2,wallColor:0xc7b299,trimColor:0x1f3b4d,awningColor:0x215471,doors:['n','s'],lootKind:'grenade'},
-    {id:'bdo-gonzaga',name:'BDO Gonzaga',x:-26,z:89,w:18,l:12,floors:3,wallColor:0x436e9e,trimColor:limestone,awningColor:0x215471,doors:['n','s','e'],lootKind:'shotgun'},
+    {id:'gonzaga-cafe',name:'Gonzaga Café',...plazaBuildings['gonzaga-cafe'],wallColor:0xead8b8,trimColor:0x247764,awningColor:0xe99823,doors:['n','s','w'],lootKind:'medkit'},
+    {id:'gonzaga-hardware',name:'Gonzaga Hardware',...plazaBuildings['gonzaga-hardware'],wallColor:0xc7b299,trimColor:0x1f3b4d,awningColor:0x215471,doors:['n','s'],lootKind:'grenade'},
+    {id:'bdo-gonzaga',name:'BDO Gonzaga',...plazaBuildings['bdo-gonzaga'],wallColor:0x436e9e,trimColor:limestone,awningColor:0x215471,doors:['n','s','e'],lootKind:'shotgun'},
     // East Gatuslao & West San Juan enterable OSM landmarks.
-    {id:'gonzaga-ancestral',name:'Gonzaga Ancestral House',kind:'landmark',x:118,z:-48,w:18,l:14,floors:2,wallColor:0xdcc6a0,trimColor:0x6e432c,awningColor:0x81492f,doors:['w','s'],lootKind:'medkit'},
-    {id:'bays-center',name:'Bays Center',kind:'landmark',x:-132,z:-24,w:24,l:22,floors:2,wallColor:0x9bafc4,trimColor:teal,awningColor:0x247764,doors:['e','s'],lootKind:'rifle'},
+    {id:'gonzaga-ancestral',name:'Gonzaga Ancestral House',kind:'landmark',...plazaBuildings['gonzaga-ancestral'],wallColor:0xdcc6a0,trimColor:0x6e432c,awningColor:0x81492f,doors:['w','s'],lootKind:'medkit'},
+    {id:'bays-center',name:'Bays Center',kind:'landmark',...plazaBuildings['bays-center'],wallColor:0x9bafc4,trimColor:teal,awningColor:0x247764,doors:['e','s'],lootKind:'rifle'},
     // Bacolod Central Market & Lopue's Araneta (open Downtown anchors from OSM).
-    {id:'central-market',name:'Bacolod Central Market',kind:'market',x:148,z:141,w:46,l:32,h:5.2,floors:1,wallColor:0xe0ad70,trimColor:0x247764,awningColor:0xac3c23,floorColor:0xc9bfb0,doors:['n','s','w','e'],lootKind:'grenade'},
-    {id:'lopues-araneta',name:"Lopue's Araneta",kind:'landmark',x:14,z:178,w:42,l:22,h:4.2,floors:3,wallColor:0xe9e1cf,trimColor:0xac3c23,awningColor:0xe99823,doors:['n','w','e'],lootKind:'rifle'},
+    {id:'central-market',name:'Bacolod Central Market',kind:'market',...plazaBuildings['central-market'],h:5.2,wallColor:0xe0ad70,trimColor:0x247764,awningColor:0xac3c23,floorColor:0xc9bfb0,doors:['n','s','w','e'],lootKind:'grenade'},
+    {id:'lopues-araneta',name:"Lopue's Araneta",kind:'landmark',...plazaBuildings['lopues-araneta'],h:4.2,wallColor:0xe9e1cf,trimColor:0xac3c23,awningColor:0xe99823,doors:['n','w','e'],lootKind:'rifle'},
   ]
 };
 
@@ -2250,7 +2244,7 @@ function random() {
 function rand(a,b) {return mix(a,b,random());}
 
 const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>{
-  const grass=[],shopSigns=[];
+  const grass=[],signs=[];
   function choose(list) {return list[Math.floor(list.length*random())];}
   function wall(x,z,w,l,h,color,y=0,yaw=0) {
     if(yaw){
@@ -2351,78 +2345,85 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
   }
   function entrance(){
     const {x,z}=gate,t=frame(world,x,0,z);
+    const plaster=finish(0xf4f2e8,mat.paint),ledge=finish(0xd5d4ca,mat.stone);
     for(const s of [-1,1]){
       for(const u of [2.35,4.9,7.45]){
         shadeSites.push([x+s*u,0,z,1.28,1.26,0,.58]);
         wall(x+s*u,z,1.02,1.04,5.6);
-        bevelBox(t,s*u,2.8,0,1.02,5.6,1.04,limestone,.06);
-        bevelBox(t,s*u,.6,0,1.055,1.2,1.075,finish(trimStone,mat.stone),.07);
-        for(const y of [1.2,5.25,5.5])bevelBox(t,s*u,y,0,1.06,.17,1.09,limestone,.035);
+        bevelBox(t,s*u,2.8,0,1.02,5.6,1.04,plaster,.06);
+        bevelBox(t,s*u,.6,0,1.055,1.2,1.075,ledge,.07);
+        for(const y of [.16,1.2,5.25,5.5])box(t,s*u,y,0,1.23,.17,1.24,plaster);
+        for(const k of [-1,1]){
+          box(t,s*u,3.22,k*.526,.59,3.7,.022,ledge);
+          box(t,s*u,3.22,k*.547,.47,3.56,.03,plaster);
+        }
       }
       shadeSites.push([x+s*8.85,0,z,2.36,2.63,0,.65]);
       wall(x+s*8.85,z,2.3,2.7,7.1);
-      bevelBox(t,s*8.85,3.55,0,2.3,7.1,2.7,finish(limestone,mat.stone),.09);
-      for(const y of [.35,4.3,5.8,7.08])bevelBox(t,8.85*s,y,0,2.59,.19,2.95,trimStone,.04);
-      const peak=point(t,0,9,s*1.1);
+      bevelBox(t,s*8.85,3.55,0,2.3,7.1,2.7,ledge,.09);
+      for(const y of [.35,4.3,5.8,7.08])bevelBox(t,8.85*s,y,0,2.59,.19,2.95,plaster,.04);
+      for(const k of [-1,1]){
+        box(t,8.85*s,2.4,k*1.36,1.72,3.32,.07,plaster);
+        box(t,8.85*s,2.4,k*1.41,1.49,3.06,.04,ledge);
+      }
+      const peak=point(t,0,9.54,s*1.1);
       for(const k of [-1,1]){
         const end=point(t,k*7.9,7.26,s*1.1);
-        face(end,peak,point(t,0,7.2,s*1.1),limestone,null,true);
-        beam(peak,end,.22,.26,trimStone);
+        face(end,peak,point(t,0,7.2,s*1.1),plaster,null,true);
+        beam(peak,end,.25,.42,ledge);
+        beam(add(peak,[0,.15,0]),add(end,[0,.15,0]),.1,.49,plaster);
       }
-      tube(point(t,0,7.96,s*1.12),point(t,0,7.96,s*1.24),.55,.55,teal,16);
-      tube(point(t,0,7.96,s*1.22),point(t,0,7.96,s*1.31),.34,.34,0xf3b53a,16);
+      tube(point(t,0,8.22,s*1.09),point(t,0,8.22,s*1.24),.72,.72,teal,20);
+      tube(point(t,0,8.22,s*1.22),point(t,0,8.22,s*1.31),.55,.55,plaster,20);
+      for(let i=0;i<4;i++)box(frame(t,0,8.22,s*1.34,0,0,i*TAU/8),0,0,0,.085,.97,.045,bronze);
+      dome(t,0,8.22,s*1.4,.23,.23,.08,0xe5a634,10,3,true);
+      signs.push({t:frame(t,0,6.41,s*1.07,s<0?Math.PI:0),
+        text:s>0?'WELCOME TO THE CITY OF BACOLOD':'BACOLOD PUBLIC PLAZA',width:13.6,color:0x152e43});
     }
-    wall(x,z,16,2.2,1.72,limestone,5.54);
-    for(const y of [5.61,7.23])bevelBox(t,0,y,0,16.55,.22,2.5,trimStone,.045);
-    for(const s of [-1,1])box(t,0,6.42,s*1.12,15.42,1.32,.09,0x1183646);
+    wall(x,z,16,2.2,1.72,plaster,5.54);
+    for(const y of [5.61,7.23])bevelBox(t,0,y,0,16.55,.22,2.5,ledge,.045);
+    box(t,0,3.96,0,15.7,.28,1.58,ledge);
+    box(t,0,4.97,0,15.6,.13,1.38,plaster);
+    for(let i=-24;i<=24;i++)box(t,i*.3,4.5,0,.086,.82,.16,iron);
+    for(let i=-12;i<=12;i++)box(t,i*.6,5.75,.99,.24,.23,.37,ledge);
   }
   // Bake the local poster type into the mesh so both renderers can occlude it.
   function bannerLetters(c){
-    c.width=550;c.height=44;
-    const ctx=c.getContext('2d',{willReadFrequently:true}),text='BACOLOD PUBLIC PLAZA';
-    ctx.font='40px Anton, sans-serif';
-    ctx.fillText(text,0,40);
-    const alpha=ctx.getImageData(0,0,c.width,c.height).data;
-    const width=ctx.measureText(text).width,split=ctx.measureText('BACOLOD ').width;
-    for(const s of [-1,1]){
-      const p=(x,y)=>[gate.x+s*(x/width-.5)*12,7.05-y*.028,gate.z+s*1.19];
-      for(let y=0;y<c.height;y++){
-        let start=-1;
-        for(let x=0;x<c.width;x++){
-          if(alpha[(y*c.width+x)*4+3]>110){
-            if(start<0)start=x;
-          }else if(start>=0){
-            face(p(start,y),p(start,y+1),p(x,y+1),x>split?0x1fff3d6:0x1ffc43a,p(x,y));
-            start=-1;
-          }
-        }
-      }
-    }
-    // Small hand-painted fascia signs: one quad per run, outside the combat loop.
+    c.width=550;c.height=18;
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    // Merge matching runs on successive rows, so a vertical stroke needs just one quad.
     ctx.font='16px Condensed, sans-serif';
-    for(const {t,text,width} of shopSigns){
+    for(const {t,text,width,color=0x1fff0ce} of signs){
       ctx.clearRect(0,0,c.width,c.height);
       ctx.fillText(text,0,15);
       const w=Math.ceil(ctx.measureText(text).width)+1,scale=Math.min(.077,(width-.55)/w);
       const alpha=ctx.getImageData(0,0,w,18).data;
       const p=(x,y)=>point(t,(x-w/2)*scale,(8-y)*scale,.115);
-      for(let y=0;y<18;y++){
-        let start=-1;
-        for(let x=0;x<w;x++){
-          if(alpha[(y*w+x)*4+3]>88){if(start<0)start=x;}
-          else if(start>=0){
-            face(p(start,y),p(start,y+1),p(x,y+1),0x1fff0ce,p(x,y));
-            start=-1;
-          }
+      let active=new Map();
+      for(let y=0;y<=18;y++){
+        const next=new Map();
+        for(let x=0;y<18&&x<w;){
+          if(alpha[(y*w+x)*4+3]<=88){x++;continue;}
+          const start=x;
+          while(x<w&&alpha[(y*w+x)*4+3]>88)x++;
+          const key=start*w+x;
+          next.set(key,active.get(key)??[start,x,y]);
+          active.delete(key);
         }
+        for(const [a,b,top] of active.values())face(p(a,top),p(a,y),p(b,y),color,p(b,top));
+        active=next;
       }
     }
-    shopSigns.length=0;
+    signs.length=0;
   }
-  function shopSign(t,text,width){
-    box(t,0,0,0,width,1.49,.19,0x163743);
+  function shopSign(t,text,width,color=0x163743){
+    box(t,0,0,0,width,1.49,.19,color);
     box(t,0,-.76,0,width,.09,.23,0xffb02a);
-    shopSigns.push({t,text:text.toUpperCase(),width});
+    signs.push({t,text:text.toUpperCase(),width});
+  }
+  function tintLeaf(rgb,d){
+    const clamp=v=>Math.max(0,Math.min(255,v));
+    return finish((clamp(((rgb>>16)&255)+d)<<16)|(clamp(((rgb>>8)&255)+d)<<8)|clamp((rgb&255)+(d>>1)),mat.leaf);
   }
   function palm(x,y,z,h,inside=false) {
     const t=frame(world,x,y,z,random()*TAU);
@@ -2433,21 +2434,45 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
     }
     let last=p(0,0,0);
     for(let i=1;i<=8;i++) {
-      const v=i/8,q=p(.13*v*v,v,0);
-      tube(last,q,(.038-.017*v)*h,(.033-.017*v)*h,i<3?0x67412a:0x936039,7,false);
+      const v=i/8,pv=(i-1)/8,q=p(.13*v*v,v*.97,0);
+      // Slight ring taper per segment mimics coconut palm leaf scars; base flares into soil.
+      const r0=(i===1?.056:(.038-.017*pv)*1.07)*h;
+      const r1=(.036-.017*v)*.96*h;
+      tube(last,q,r0,r1,i<3?0x5c3923:i&1?0x8a5834:0x784c2d,7,false);
       last=q;
     }
+    tube(p(.123,.94,0),p(.135,1.03,0),.027*h,.022*h,finish(0x52692e,mat.leaf),6,true);
+    for(let c=0;c<4;c++){
+      const ca=c*TAU/4+x*.3;
+      dome(t,(.13+.026*cos(ca))*h,.972*h,.026*sin(ca)*h,.019*h,.023*h,.019*h,c&1?0x6c4d21:0x7a5c24,5,2,true);
+    }
     for(let k=0;k<17;k++) {
-      const a=k*2.4;
+      const a=k*2.4,ca=cos(a),sa=sin(a);
       const size=rand(.38,.64),lift=rand(.07,.5);
-      const green=finish(choose([0x4d772b,0x3d6d33,0x577f34,0x849932,0x29583c]),mat.leaf);
-      const d=(v,w,down=0)=>p(.13+v*size*cos(a)-w*sin(a),1+lift*v-.27*v*v-down,v*size*sin(a)+w*cos(a));
-      for(let j=0;j<6;j++) {
-        const v=j/6, width=.068*sin((v+.1)*Math.PI);
-        for(const sign of [-1,1]) {
-          const end=j===5?d(1.08,0):d(v+.25,sign*width,.043);
-          face(d(v,0),d(v+.18,0),end,green,d(v+.083,sign*width,.034),true);
+      const baseRgb=choose([0x4d772b,0x3d6d33,0x577f34,0x849932,0x29583c]);
+      // Lower skirt droops wider and slightly drier; upper crown rises tighter and brighter.
+      const tier=k<4?-.16:k<12?0:.17;
+      const arch=lift+tier,span=size*(k<4?.96:k<12?1.04:.82);
+      const d=(v,w,down=0)=>p(.13+v*span*ca-w*sa,1.01+arch*v-.31*v*v-down,v*span*sa+w*ca);
+      const blade=tintLeaf(baseRgb,k<4?-10:k<12?0:8);
+      const stem=tintLeaf(baseRgb,k<4?-22:-16);
+      const tip=d(1.09,0,.05);
+      for(const sign of [-1,1]) {
+        const ln=unit([.22*ca-sign*.32*sa,.89,.22*sa+sign*.32*ca]);
+        const wn=add(add(mul(t[1],ln[0]),mul(t[2],ln[1])),mul(t[3],ln[2]));
+        const normals=[wn,wn,wn,wn];
+        let spine=d(0,0),edge;
+        for(let j=0;j<4;j++) {
+          const v=j/5,nv=(j+1)/5,w=sign*.072*sin((v+.12)*Math.PI);
+          const col=j<2?stem:blade,next=d(nv,0),base=d(v+.09,w,.042+.02*v);
+          edge=d(nv+.07,w,.054+.028*v);
+          if(sign<0)face(spine,next,edge,col,base,true,normals);
+          else face(spine,base,edge,col,next,true,normals);
+          spine=next;
         }
+        // Close each half from its own outer edge to the shared tip.
+        if(sign<0)face(spine,tip,edge,blade,null,true,normals);
+        else face(spine,edge,tip,blade,null,true,normals);
       }
     }
   }
@@ -2484,7 +2509,11 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
         const step=checker?2:end-first;
         for(let x=checker?Math.floor(first/2)*2:first;x<end;x+=step){
           const c=checker?finish((x/2+Math.floor(mid/2))%2?0x56636a:color,mat.slab):color;
-          face(p(x,a),p(x,b),p(x+step,b),c,p(x+step,a));
+          // At a polygon tip one row can collapse. Shade from the surviving triangle.
+          const l0=p(x,a),l1=p(x,b),r1=p(x+step,b),r0=p(x+step,a);
+          const top=Math.fround(l0[0])!==Math.fround(r0[0]);
+          if(Math.fround(l1[0])!==Math.fround(r1[0]))face(l0,l1,r1,c,top?r0:null);
+          else if(top)face(r1,r0,l0,c);
         }
       }
     }
@@ -2535,12 +2564,27 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
       [[-55.6,7.1],[-46.9,8],[-47.4,-.1],[-54.8,.4],[-45.1,-5.9],[-32.9,-6.9],[-22.6,-12.5],[-16.7,-18.6],[-14.4,-27.7],[-2.3,-30.9],[3.9,-40.6],[-12,-49],[-25.4,-53.2],[-69,-56.4],[-78.6,-7]],
       [[35.6,34.6],[26.3,33.4],[18.4,37],[17.7,43.3],[19.1,51.5],[9.3,54.5],[28.2,61.9],[35.9,58.5],[55.6,60.6],[70.1,60],[86.5,53.1],[83.7,32.6],[86.1,10.3],[85.2,-10.5],[77.3,-17.8],[65.8,-22],[45.6,-21.2],[41.3,-6.5],[53,-5.5],[58.8,4.1],[52.9,15.4],[39.9,18.2],[39.6,27.8],[50.7,37.3],[45.8,46.3],[36.8,45.1]]
     ])surface(grove,.012,0x718646);
-    for(const [x,z] of fountains)barrel(world,x,0,z,7.4,.054,0xc2ad87,24);
+    for(const [x,z] of fountains){
+      barrel(world,x,0,z,7.4,.054,finish(0xceaf86,mat.paver),32);
+      // Radial inlay stays below the adjacent checker court.
+      for(let i=0;i<32;i++){
+        const p=(k,r)=>[x+r*cos(k*TAU/32),.031,z+r*sin(k*TAU/32)];
+        face(p(i,7.04),p(i+1,7.04),p(i+1,7.27),i%2?limestone:teal,p(i,7.27));
+        face(p(i+1,5.15),p(i+.5,6.85),p(i,5.15),i%2?0xaa6243:0x997e57);
+      }
+    }
     surface(tiles,.035,0xcfc8b6,true);
     // Western service drive and the southern approach.
     box(frame(world,-70,.018,-.6,.145),0,0,0,37,.025,5.6,finish(0xad9e87,mat.slab));
     box(world,gate.x,.02,39.9,6,.025,40,finish(0xbba68a,mat.paver));
-    for(const s of [-1,1])box(world,gate.x+s*2.81,.03,39.9,.32,.018,40,finish(0x915e44,mat.paver));
+    for(const s of [-1,1]){
+      box(world,gate.x+s*2.81,.03,39.9,.32,.018,40,finish(0x915e44,mat.paver));
+      box(world,gate.x+s*2.52,.03,39.9,.09,.018,40,teal);
+      for(let i=0;i<39;i++){
+        const x=gate.x+s*2.81,z=21+i;
+        face([x-.134,.044,z],[x,.044,z+.134],[x+.134,.044,z],limestone,[x,.044,z-.134]);
+      }
+    }
   }
   function bandstandFloor(x,z,y){
     if(x<1.8||x>14.2||z<-2.6||z>7.8)return 0;
@@ -2562,6 +2606,7 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
   }
   function bandstand(){
     const {x,z}=plaza,peak=[x,9.38,z];
+    const inscriptions={0:'HAYDN',3:'WAGNER',5:'MOZART',8:'BEETHOVEN'};
     const corner=(i,y,r=1)=>{
       const [u,v]=stage[i%stage.length];
       return [mix(x,u,r),y,mix(z,v,r)];
@@ -2600,23 +2645,33 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
       face(corner(i,5.9,1.16),corner(i+1,5.9,1.16),[x,5.9,z],finish(0xa7875f,mat.wood));
       beam([x,5.85,z],corner(i,5.85,1.14),.14,.13,trimStone);
       beam(corner(i,5.85,1.075),corner(i+1,5.85,1.075),.2,.14,teal);
-      beam(corner(i,6.56,1.163),corner(i+1,6.56,1.163),.08,.08,bronze);
-      const left=corner(i,6.28,1.171),right=corner(i+1,6.28,1.171);
-      const medallion=between(left,right);
-      for(const s of [-1,1]){
-        const tip=point(medallion,0,s*.43,0);
-        for(const side of [-1,1])beam(point(medallion,side*.184,0,0),tip,.064,.058,bronze);
+      const left=corner(i+1,6.39,1.17),right=corner(i,6.39,1.17),span=sub(right,left);
+      const panel=frame(world,...mul(add(left,right),.5),Math.atan2(span[2],span[0]));
+      const width=hypot(...span);
+      box(panel,0,0,0,width,.69,.14,finish(0xf5e7ce,mat.paint));
+      if(inscriptions[i])signs.push({t:panel,text:inscriptions[i],width:Math.min(3,width),color:0x193849});
+      else{
+        for(const s of [-1,1]){
+          beam(point(panel,s*.19,0,.11),point(panel,s*width*.39,.16,.11),.063,.06,bronze);
+          beam(point(panel,s*.19,0,.11),point(panel,s*width*.39,-.16,.11),.063,.06,bronze);
+        }
+        dome(panel,0,0,.16,.24,.24,.11,teal,10,4,true);
       }
-      dome(world,...medallion[0],.11,.11,.11,teal,10,4,true);
+      for(const s of [-1,1])box(panel,s*(width/2-.16),0,.12,.14,.74,.17,trimStone);
+      for(let j=-2;j<=2;j++)box(panel,j*width*.18,-.58,0,.16,.25,.31,limestone);
       beam(corner(i,.87,1.005),corner(i+1,.87,1.005),.06,.12,trimStone);
       for(const y of [5.95,6.82,7.04])beam(corner(i,y,1.17),corner(i+1,y,1.17),.22,.2,y===6.82?trimStone:limestone);
       const a=corner(i,7.09,1.1),b=corner(i+1,7.09,1.1);
-      face(a,peak,b,finish(i%2?0x236e8c:0x2e7f9c,mat.paint),null,true);
+      face(a,peak,b,finish(i%2?0x347175:0x437f7d,mat.metal),null,true);
       beam(a,peak,.1,.12,0x163f58);
-      if(i%2===0)barrel(world,a[0],7.38,a[2],.095,.91,limestone,8);
+      if(i%2===0){
+        barrel(world,a[0],7.35,a[2],.14,.6,limestone,8);
+        dome(world,a[0],7.72,a[2],.21,.23,.21,limestone,8,3,true);
+      }
     }
     barrel(world,x,9.59,z,.088,.91,bronze,10);
-    dome(world,x,10.22,z,.22,.26,.22,0xffbf41,14,5,true);
+    dome(world,x,10.22,z,.29,.32,.29,0xffbf41,14,5,true);
+    tube([x,10.45,z],[x,11.21,z],.14,0,bronze,10);
     for(const s of [-1,1]){
       for(let i=0;i<5;i++){
         const sx=x+s*(5.93-i*.28),top=.245+i*.21;
@@ -2628,76 +2683,154 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
   }
   function monument(x,z,h){
     const t=frame(world,x,h,z),gold=0xca8332;
-    stone(t,0,.24,0,.98,.52,.86,0x84634b);
+    barrel(t,0,.24,0,.69,.52,finish(0x97775d,mat.stone),12);
     for(const s of [-1,1]){
       tube(point(t,.19*s,.55,0),point(t,.25*s,1.55,0),.091,.19,bronze,10);
       tube(point(t,.25*s,2.09,0),point(t,.69*s,2.7,.13),.15,.079,gold,10);
     }
-    stone(t,0,1.84,0,.44,.65,.32,bronze,10);
+    loft(t,[[.48,.49,.38],[1.37,.31,.26],[1.71,.24,.2],[2.08,.35,.21],[2.24,.13,.13]],bronze);
     dome(t,0,2.51,0,.24,.28,.24,gold,12,4,true);
-    tube(point(t,0,2.78,0),point(t,0,3.02,0),.28,1.09,gold,12);
+    loft(t,[[2.73,.21,.21],[2.85,.71,.71],[3,1.09,1.09],[3.1,1.09,1.09]],gold,16);
   }
   function fountain(x,z){
     // Three overlapping strips keep the corners of the round basin clear.
     for(const [w,l] of [[9.6,3.6],[7.5,7.5],[3.6,9.6]])wall(x,z,w,l,.85);
     wall(x,z,1.38,1.38,3.12,null,.84);
-    barrel(world,x,.37,z,4.83,.69,trimStone,24);
-    barrel(world,x,.76,z,4.95,.19,limestone,24);
-    barrel(world,x,.86,z,4.52,.056,finish(0x208699,mat.water),24);
+    const basin=frame(world,x,0,z);
+    loft(basin,[[.03,4.89,4.89],[.17,4.89,4.89],[.25,4.74,4.74],[.69,4.74,4.74]],finish(0x539492,mat.masonry),32,false);
+    // Open lip leaves the water inset instead of covering the basin with a stone disc.
+    loft(basin,[[.66,4.74,4.74],[.72,4.95,4.95],[.85,4.95,4.95],[.85,4.5,4.5],[.66,4.5,4.5]],limestone,32,false);
+    barrel(world,x,.73,z,4.57,.056,finish(0x228ea4,mat.water),32);
     monument(x,z,.9);
+    barrel(basin,0,4.01,0,1,.03,finish(0x4eb0b8,mat.water),16);
     for(let i=0;i<14;i++){
       const t=frame(world,x,0,z,i*TAU/14);
       for(let j=0;j<5;j++){
-        const p=k=>point(t,.98+k*.63,3.89-.121*k*k,0);
+        const p=k=>point(t,.98+k*.63,4.01-.13*k*k,0);
         beam(p(j),p(j+1),.037,.037,0x1b3f2f4);
       }
-      stone(t,4.13,.91,0,.16,.13,.18,0xd6f6f7,4);
+      dome(t,4.13,.763,0,.24,.13,.21,0xd6f6f7,6,2);
+      for(const k of [-1,1])face(point(t,4.08,.86,k*.11),point(t,4.18,.86,k*.15),point(t,4.19,.997,k*.15),0x1b3f2f4);
     }
   }
   function cathedral(){
     // Axis-aligned nave so perimeter colliders match the open doors and twin bell towers.
-    const cx=28.5,z1=-91.5,l=76,z0=z1-l,w=24,x0=cx-w/2,x1=cx+w/2,h=14,wt=.55;
-    const t=frame(world,cx,0,z1),stonework=finish(0xa88265,mat.stone);
+    const {x:cx,z:cz,w,l}=plazaBuildings.cathedral;
+    const z1=cz+l/2,z0=cz-l/2,x0=cx-w/2,x1=cx+w/2,h=14,wt=.55;
+    const t=frame(world,cx,0,z1),stonework=finish(0x948877,mat.stone);
+    const basalt=finish(0x544f49,mat.masonry),coral=finish(0xd3c4a6,mat.stone);
+    // Radial voussoirs share their boundaries instead of overlapping capped tubes.
     const opening=(x,y,ow,oh,z,open=false)=>{
-      for(const s of [-1,1])box(t,x+s*(ow/2+.16),y+oh/2,z,.32,oh,.38,trimStone);
-      const edge=a=>point(t,x+(ow/2+.16)*cos(a),y+oh+(ow/2+.16)*sin(a),z);
-      for(let i=0;i<12;i++)tube(edge(i*TAU/24),edge((i+1)*TAU/24),.185,.185,trimStone,8);
-      if(!open){
-        box(t,x,y+oh*.5,z,ow,oh,.1,0x24252b);
-        tube(point(t,x,y+oh,z-.05),point(t,x,y+oh,z+.05),ow/2,ow/2,0x24252b,12);
+      const r=ow/2,top=y+oh;
+      const edge=(i,r,d)=>point(t,x+r*cos(i*Math.PI/13),top+r*sin(i*Math.PI/13),z+d);
+      for(const s of [-1,1]){
+        const u=x+s*(r+.16);
+        box(t,u,y+oh/2,z,.32,oh,.38,coral);
+        box(t,u,top,z,.53,.18,.55,limestone);
+        box(t,u,y+.14,z,.46,.28,.49,trimStone);
       }
+      for(let i=0;i<13;i++){
+        const out=r+(i===6?.49:.32);
+        face(edge(i,r,.19),edge(i,out,.19),edge(i+1,out,.19),i%2?trimStone:coral,edge(i+1,r,.19));
+        face(edge(i,r,0),edge(i,r,.19),edge(i+1,r,.19),basalt,edge(i+1,r,0));
+        face(edge(i,out,.19),edge(i,out,-.19),edge(i+1,out,-.19),trimStone,edge(i+1,out,.19));
+        face(point(t,x,top,z),edge(i,r,0),edge(i+1,r,0),0x242328);
+      }
+      if(!open){
+        box(t,x,y+oh*.5,z-.05,ow,oh,.1,0x242328);
+        if(!y){
+          for(const s of [-1,1]){
+            box(t,x+s*r*.49,oh*.49,z+.04,r*.95,oh*.96,.06,finish(0x593a28,mat.wood));
+            for(const h of [.25,.72])box(t,x+s*r*.49,oh*h,z+.08,r*.71,oh*.37,.055,0x39271e);
+            box(t,x+s*.17,1.42,z+.13,.083,.51,.11,bronze);
+          }
+        }
+      }
+    };
+    const rose=(x,y,z,r)=>{
+      const disc=(d,k,c)=>tube(point(t,x,y,z+d-.1),point(t,x,y,z+d),k*r,k*r,c,24);
+      disc(.08,1.15,coral);
+      disc(.15,1,basalt);
+      disc(.19,.88,finish(0x60809e,mat.glass));
+      for(let i=0;i<12;i++){
+        const spoke=frame(t,x,y,z+.22,0,0,i*TAU/12);
+        box(spoke,0,r*.55,0,.066,r*.69,.07,iron);
+        face(point(spoke,0,r*.29,.05),point(spoke,r*.12,r*.61,.05),
+          point(spoke,0,r*.81,.05),i%2?0x1e8b864:0x19bcfd7,point(spoke,-r*.12,r*.61,.05));
+      }
+      disc(.3,.28,bronze);
+      disc(.36,.18,0x1ffdfac);
     };
     box(world,cx,.02,(z0+z1)/2,w-.2,.04,l-.2,finish(0xd8cdb8,mat.slab));
     wallSpan(x0,z1-wt/2,x1,z1-wt/2,0,h,wt,stonework,[{a:cx-2.2,b:cx+2.2,bot:0,top:4.5}],trimStone);
     wallSpan(x0,z0+wt/2,x1,z0+wt/2,0,h,wt,stonework,[{a:cx-1.9,b:cx+1.9,bot:0,top:3.8}],trimStone);
-    wallSpan(x0+wt/2,z0,x0+wt/2,z1,0,h,wt,stonework,[{a:-131,b:-127,bot:0,top:3.4},{a:-114,b:-108,bot:2.4,top:6.2}],trimStone);
-    wallSpan(x1-wt/2,z0,x1-wt/2,z1,0,h,wt,stonework,[{a:-131,b:-127,bot:0,top:3.4},{a:-114,b:-108,bot:2.4,top:6.2}],trimStone);
+    const sideZ=cz+.5;
+    for(const x of [x0+wt/2,x1-wt/2])
+      wallSpan(x,z0,x,z1,0,h,wt,stonework,[{a:sideZ-2,b:sideZ+2,bot:0,top:3.4},{a:sideZ+15,b:sideZ+21,bot:2.4,top:6.2}],trimStone);
     wall(cx,(z0+z1)/2,w+.6,l+.6,.35,stonework,h-.35);
     // Interior pews (wide central aisle at x=cx) and north sanctuary altar.
-    for(let z=-106;z>=-146;z-=6.5)for(const s of [-1,1])wall(cx+s*6.2,z,6.8,.75,.82,0x6e432c);
-    wall(cx,-160,4.8,1.9,1.15,limestone);
-    box(world,cx,1.2,-160,5,.14,2.1,trimStone);
-    face(point(t,-9,14,1),point(t,9,14,1),point(t,0,21,1),stonework,null,true);
+    for(let z=cz+23.5;z>=cz-16.5;z-=6.5)for(const s of [-1,1])wall(cx+s*6.2,z,6.8,.75,.82,0x6e432c);
+    wall(cx,z0+7.5,4.8,1.9,1.15,limestone);
+    box(world,cx,1.2,z0+7.5,5,.14,2.1,trimStone);
+    // Raised sanctuary detail stays clear of the rear entrance and the central aisle.
+    const altar=frame(world,cx,0,z0+.64);
+    box(altar,0,8,0,6.8,7.8,.4,finish(0x643621,mat.wood));
     for(const s of [-1,1]){
-      beam(point(t,s*9,14,1.22),point(t,0,21,1.22),.43,.39,trimStone);
+      box(altar,s*3.25,8,.31,.29,8,.3,bronze);
+      for(let j=0;j<6;j++){
+        const rib=frame(t,0,0,-9-j*11);
+        beam(point(rib,s*11.6,10,0),point(rib,s*7,13.5,0),.36,.4,wood);
+        box(rib,s*5.83,13.45,0,11.66,.39,.39,wood);
+        barrel(rib,s*5,12.29,0,.035,2.3,iron,5);
+        barrel(rib,s*5,11.14,0,.32,.54,0x1ffdd90,8);
+      }
+    }
+    box(altar,0,8,.41,.37,6,.26,0x1ebbd62);
+    box(altar,0,9.31,.42,3.56,.35,.29,0x1ebbd62);
+    face(point(t,-9,14,.33),point(t,9,14,.33),point(t,0,21,.33),basalt,null,true);
+    box(t,0,9.25,.16,13,9.5,.34,stonework);
+    for(const s of [-1,1]){
+      beam(point(t,s*9,14,.48),point(t,0,21,.48),.43,.39,trimStone);
       for(const y of [1,6.6,13.9,18.5])box(t,s*9.4,y,3,6.9,.39,.8,trimStone);
       wall(cx+9.4*s,z1,6.13,6.26,18.34,stonework);
-      for(const u of [6.68,12.14])box(t,u*s,9,3.17,.52,18,.46,trimStone);
-      for(const y of [0,15.21])opening(s*9.4,y,2.28,y?2:3.5,3.16);
-      for(const r of [1.37,1.08])tube(point(t,s*9.4,10.6,3.1),point(t,s*9.4,10.6,3.4-r*.1),r,r,r>1.1?trimStone:black,16);
-      barrel(t,9.4*s,21.56,0,2.43,6.22,trimStone,16);
-      opening(9.4*s,19.4,1.82,3.02,2.48);
+      box(t,s*9.4,10.26,3.14,5.66,6.96,.09,basalt);
+      for(const u of [6.68,12.14]){
+        box(t,u*s,9,3.17,.52,18,.46,coral);
+        for(const y of [.63,6.31,13.46,17.94])box(t,u*s,y,3.27,.83,.52,.62,trimStone);
+      }
+      for(const y of [0,15.21])opening(s*9.4,y,2.28,y?2:3.5,3.19);
+      rose(s*9.4,10.6,3.19,1.16);
+      const belfry=frame(t,9.4*s,0,0);
+      for(const y of [18.99,24.16])barrel(belfry,0,y,0,2.56,.45,coral,16);
+      for(let i=0;i<8;i++){
+        const pier=frame(belfry,0,0,0,(i+.5)*TAU/8);
+        box(pier,0,21.56,2.04,.68,5.18,.74,basalt);
+        for(const y of [19.55,23.72])box(pier,0,y,2.04,.85,.48,.93,coral);
+      }
+      barrel(belfry,0,23.66,0,.12,1.24,iron);
+      loft(belfry,[[20.6,1.09,1.09],[20.83,1,1],[21.28,.73,.73],[22.69,.55,.55],[23,.28,.28]],bronze,12);
+      dome(belfry,0,20.55,0,.25,.3,.25,iron,8,4,true);
       barrel(t,9.4*s,24.8,0,2.86,.52,stonework,16);
-      dome(t,9.4*s,25.06,0,2.7,2.94,2.7,0xcca257,16,6);
-      barrel(t,9.4*s,28.12,0,.13,1.92,bronze);
-      box(t,9.4*s,28.56,0,.97,.18,.18,bronze);
+      dome(t,9.4*s,25.06,0,2.7,2.39,2.7,finish(0xd6ad5d,mat.metal),16,6);
+      barrel(belfry,0,27.54,0,.56,.63,basalt);
+      dome(belfry,0,27.86,0,.68,.54,.68,bronze,10,4);
+      barrel(belfry,0,29,0,.11,2.13,iron);
+      box(belfry,0,29.28,0,1.23,.15,.18,iron);
+      opening(s*4.8,8.17,1.39,1.55,.42);
+      opening(s*4.8,14.38,1.02,1.06,.42);
+      for(const y of [7.92,14.16])box(t,s*4.8,y,.57,2.28,.28,.66,coral);
+      for(const u of [2.65,6.07]){
+        barrel(t,u*s,2.96,.38,.21,5.91,coral,10);
+        for(const y of [.36,4.21,5.85])barrel(t,u*s,y,.38,.34,.36,trimStone,10);
+      }
     }
-    for(const u of [-4.5,0,4.5])opening(u,0,u?2.8:4.4,u?3.6:4.5,1.09,u===0);
-    opening(0,8.2,3.5,2.45,1.09);
-    opening(0,14.32,1.84,1.84,1.09);
-    for(const y of [6.91,13.64])box(t,0,y,1.24,14,.44,.6,trimStone);
-    box(t,0,21.9,1,.22,2.8,.22,bronze);
-    box(t,0,22.28,1,1.65,.2,.22,bronze);
+    for(const u of [-4.5,0,4.5])opening(u,0,u?2.8:4.4,u?3.6:4.5,u?.15:.38,u===0);
+    rose(0,11.16,.34,2.06);
+    opening(0,15.65,1.32,1.58,.42);
+    for(const y of [7.33,13.88])box(t,0,y,.68,14,.35,.84,coral);
+    for(let j=-10;j<=10;j++)box(t,j*.59,13.59,.87,.23,.32,.41,trimStone);
+    box(t,0,21.9,.45,.22,2.8,.22,bronze);
+    box(t,0,22.28,.45,1.65,.2,.22,bronze);
     for(const x of [43.5,45.3]){
       wall(x,-79.1,1.74,1.74,.72,trimStone);
       tube([x,.72,-79.1],[x,2.2,-79.1],.88,.49,bronze,10);
@@ -2706,8 +2839,8 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
     registerBuilding({
       id:'cathedral',name:'San Sebastian Cathedral',kind:'landmark',
       x:cx,z:(z0+z1)/2,w,l,floors:1,floorHeight:h,slabs:[],ramps:[],
-      doors:[{x:cx,z:z1},{x:cx,z:z0},{x:x0,z:-129},{x:x1,z:-129}],
-      lootSpots:[{x:cx,y:0,z:-154,kind:'medkit'}]
+      doors:[{x:cx,z:z1},{x:cx,z:z0},{x:x0,z:sideZ},{x:x1,z:sideZ}],
+      lootSpots:[{x:cx,y:0,z:z0+13.5,kind:'medkit'}]
     });
   }
   // Keep the street edge. The mesh and solid shell share the same local axes.
@@ -2951,6 +3084,53 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
     for(const y of [.16,1.13,2.25])barrel(t,-u,h+y,v,1.12,.102,chrome,10);
     barrel(t,-u,h+2.42,v,.53,.16,iron);
   }
+  function gonzagaFront(t,id,w,trim){
+    const arcade=id==='gonzaga-arcade',cafe=id==='gonzaga-cafe';
+    const paint=finish(trim,mat.paint),cream=finish(0xffe5b9,mat.paint);
+    for(const s of [-1,1]){
+      const end=s*(w/2-.42);
+      box(t,end,2.26,.13,.69,4.52,.36,paint);
+      box(t,end,.47,.2,.87,.93,.41,trimStone);
+      box(t,end,3.07,.31,.92,.21,.52,cream);
+      // Shop lights and enamel side panels occupy solid piers, outside the windows.
+      const u=s*(w*.185-.14);
+      box(t,u,1.63,.12,.66,1.98,.15,paint);
+      for(let j=-2;j<=2;j++)box(t,u,1.63+j*.31,.22,.49,.12,.09,cream);
+      box(t,s*5.25,3.97,.52,.18,1.16,.09,0x1f9b049);
+      const light=frame(t,s*6.3,2.64,.69);
+      box(light,0,.1,0,.22,.21,.27,iron);
+      barrel(light,0,-.16,0,.16,.33,0x1ffdf94);
+      if(arcade||cafe){
+        box(t,end,5.89,.12,.51,3.46,.38,paint);
+        box(t,end,7.55,.13,.88,.35,.6,cream);
+        for(const k of [-1,1]){
+          const louver=frame(t,s*w*.24+k*w*.106,5.36,.18);
+          box(louver,0,0,0,.64,1.6,.14,paint);
+          for(let j=-3;j<=3;j++)box(louver,0,j*.19,.09,.51,.062,.11,cream);
+        }
+        box(t,s*w*.24,6.57,.17,w*.27,.18,.52,cream);
+      }
+    }
+    if(arcade){
+      for(let i=0;i<3;i++){
+        box(t,0,7.38+i*.41,.08,9.7-i*2.48,.44,.57,cream);
+        box(t,0,7.56+i*.41,.19,9.78-i*2.48,.093,.54,paint);
+      }
+      box(t,0,6.01,.22,3.86,2.99,.34,paint);
+      for(let j=-4;j<=4;j++){
+        const ray=frame(t,0,5.34,.44,0,0,j*.337);
+        box(ray,0,1.04,0,.097,1.31,.066,0xe9ae49);
+      }
+      dome(t,0,5.34,.46,.58,.58,.16,0x1ffc254,12,4,true);
+      for(const s of [-1,1])box(t,s*1.97,6.46,.48,.18,3.68,.19,cream);
+    }else if(cafe){
+      for(let i=-2;i<=2;i++)box(t,i*.51,5.63,.14,.3,1.72,.31,paint);
+      for(const y of [7.44,7.79])box(t,0,y,.08,w,.16,.65,paint);
+    }else{
+      for(let j=-8;j<=8;j++)box(t,j*.91,4.19,.055,.19,.96,.15,paint);
+      box(t,0,4.72,.09,w+.13,.14,.32,paint);
+    }
+  }
   function buildShop(o){
     // Reusable low-poly enterable ground floor with front/back doors, shoot-through windows, and solid upper floors.
     const {id,name,x,z,w,l,h=3.6,floors=1,wallColor=0xeee3cd,trimColor=teal,awningColor=0xac3c23,floorColor=0xd3c7b0,doors=['n','s'],lootKind=null,kind='shop'}=o;
@@ -3049,7 +3229,12 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
       }
     }
     if(!roof&&id!=='old-city-hall')rooftop(frame(world,x,0,z),w,floors>1?h+3.65+(floors-2)*3.4:h,l);
-    if(doors.includes('n')&&id!=='old-city-hall')shopSign(frame(world,x,3.82,z0-.39,Math.PI),name.replace('Bacolod ',''),Math.min(w-.8,11));
+    if(doors.includes('n')&&id!=='old-city-hall'){
+      const row=kind==='shop'&&id.startsWith('gonzaga-');
+      if(row)gonzagaFront(frame(world,x,0,z0,Math.PI),id,w,trimColor);
+      shopSign(frame(world,x,3.82,z0-.39,Math.PI),name.replace('Bacolod ',''),Math.min(w-.8,11),
+        row?(id==='gonzaga-arcade'?0x84352a:trimColor):undefined);
+    }
     const doorPts=doors.map(d=>d==='n'?{x,z:z0}:d==='s'?{x,z:z1}:d==='w'?{x:x0,z}:{x:x1,z});
     for(const d of doorPts){d.width=dw;d.height=2.55;}
     registerBuilding({
@@ -3231,7 +3416,21 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
     }
     for(const [x,z] of sites.planters){
       palm(x,0,z,8,true);
-      wall(x,z,2.4,2.4,.54,trimStone);box(world,x,.57,z,2,.08,2,0x67803b);
+      wall(x,z,2.4,2.4,.54);
+      bevelBox(world,x,.27,z,2.4,.54,2.4,trimStone,.05);
+      bevelBox(world,x,.52,z,2.52,.1,2.52,limestone,.03);
+      box(world,x,.56,z,2.04,.06,2.04,finish(0x4a3a26,mat.turf));
+      for(let i=0;i<8;i++){
+        const a=i*TAU/8+x*.2,ca=cos(a),sa=sin(a),col=finish(i&1?0x3d692d:0x537f34,mat.leaf);
+        const n=unit([ca*.32,.95,sa*.32]);
+        const b0=[x+.36*ca-.09*sa,.59,z+.36*sa+.09*ca];
+        const b1=[x+.36*ca+.09*sa,.59,z+.36*sa-.09*ca];
+        const m0=[x+.74*ca-.13*sa,.88+(i&1)*.08,z+.74*sa+.13*ca];
+        const m1=[x+.74*ca+.13*sa,.88+(i&1)*.08,z+.74*sa-.13*ca];
+        const tip=[x+1.06*ca,.69+(i&1)*.1,z+1.06*sa];
+        face(b1,b0,m0,col,m1,true,[n,n,n,n]);
+        face(m1,m0,tip,col,null,true,[n,n,n]);
+      }
     }
     for(const [x,z] of sites.streetLights){
       lamps.push({x,z,y:5});
@@ -3244,24 +3443,48 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
     const h=rand(6.2,10.1);
     shadeSites.push([x,0,z,2.58,2.43]);
     wall(x,z,.84,.84,h);
-    tube([x,0,z],[x,h,z],.54,.25,0x594132,7);
+    const leanX=sin(x*.37)*.22,leanZ=cos(z*.29)*.22;
+    const p0=[x,0,z],p1=[x+leanX*.35,h*.34,z+leanZ*.35],p2=[x+leanX*.8,h*.66,z+leanZ*.8],p3=[x+leanX,h*.98,z+leanZ];
+    tube(p0,p1,.76,.46,0x4c3629,7,false);
+    tube(p1,p2,.46,.34,0x594132,7,false);
+    tube(p2,p3,.34,.2,0x634632,7,false);
+    for(let r=0;r<3;r++){
+      const ra=r*TAU/3+x*.4;
+      tube([x+.16*cos(ra),h*.14,z+.16*sin(ra)],[x+.88*cos(ra),-.03,z+.88*sin(ra)],.22,.08,0x4a3427,5,false);
+    }
+    const pad=(ft,rx,ry,rz,col,sides,main)=>{
+      loft(ft,main?[
+        [-ry*.58,0,0],
+        [-ry*.36,rx*.84,rz*.84],
+        [-ry*.02,rx*1.02,rz*1.02],
+        [ry*.42,rx*.78,rz*.78],
+        [ry*.76,0,0]
+      ]:[
+        [-ry*.54,0,0],
+        [-ry*.14,rx,rz],
+        [ry*.38,rx*.78,rz*.78],
+        [ry*.70,0,0]
+      ],col,sides,false);
+    };
     for(let i=0;i<4;i++){
-      const a=i*2.4+x,r=i?2.48:0;
-      const tip=[x+r*cos(a),h+(i?0:2),z+r*sin(a)];
-      if(i)tube([x,h*.5,z],tip,.234,.11,0x634632,5);
+      const a=i*2.4+x,r=i?2.56:0;
+      const tip=[x+leanX+r*cos(a),h+(i?.25:2.15),z+leanZ+r*sin(a)];
+      if(i){
+        const fork=[x+leanX*.65,h*.54,z+leanZ*.65];
+        const mid=[fork[0]+(tip[0]-fork[0])*.52,fork[1]+(tip[1]-fork[1])*.62,fork[2]+(tip[2]-fork[2])*.52];
+        tube(fork,mid,.24,.16,0x5c4230,5,false);
+        tube(mid,tip,.16,.09,0x634632,5,false);
+        const ta=a+.65;
+        tube(mid,[tip[0]+1.35*cos(ta),tip[1]-.25,tip[2]+1.35*sin(ta)],.11,.05,0x634632,4,false);
+      }
       const w=rand(3.3,4.65),height=rand(2.2,3.55),l=rand(3.2,4.6);
       const green=choose([0x395d31,0x2e593b,0x527237,0x637d39,0x25543c]);
-      stone(world,...tip,w*.85,height,l*.85,finish(green,mat.leaf),7);
-      for(let k=0;k<4;k++){
-        const angle=a+k*2.4,b=k%2?.46:.6;
-        const crown=frame(world,tip[0]+w*.7*cos(angle),tip[1]+height*(k*.27-.52),tip[2]+l*.7*sin(angle),angle);
-        const tint=finish(k>1?green+0x101005:green-0x090904,mat.leaf);
-        stone(crown,0,0,0,w*b,height*.56,l*b,tint,5);
-        for(let j=-2;j<=2;j++){
-          const y=height*(.11*sin(angle+j)-.16),u=b*w*(1.15+.21*cos(j*7+angle));
-          face(point(crown,b*w*.51,y+.37,j*.33-.28),point(crown,u,y-.16,j*.52),
-            point(crown,b*w*.54,y+.18,j*.33+.3),tint,null,true);
-        }
+      const mainFt=frame(world,...tip,a*.3,.08*sin(a),-.08*cos(a));
+      pad(mainFt,w*.88,height*.92,l*.88,tintLeaf(green,i?0:10),10,true);
+      for(let k=0;k<3;k++){
+        const angle=a+k*2.1+.45,b=k===1?.58:.48;
+        const crown=frame(world,tip[0]+w*.68*cos(angle),tip[1]+height*(k*.24-.26),tip[2]+l*.68*sin(angle),angle,.14*sin(angle),-.14*cos(angle));
+        pad(crown,w*b,height*.7,l*b,tintLeaf(green,k===0?-16:k===1?14:4),8,false);
       }
     }
     for(let i=0;i<5;i++)tuft(x+sin(i*2.4)*.61,.012,z+cos(i*2.4)*.61,rand(.24,.5));
@@ -3275,6 +3498,22 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
       wall(x,z,w+.11,l+.11,.12,null,1.03);
       bevelBox(world,x,1.09,z,w+.11,.12,l+.11,limestone,.035);
       box(world,x,.127,z,w+.055,.233,l+.055,trimStone);
+      // Keep the flower beds low and deterministic: dressing must not consume the mission seed.
+      const border=frame(world,x,0,z,w>l?0:TAU/4);
+      const length=Math.max(w,l);
+      for(const s of [-1,1]){
+        for(let i=0;i<7;i++){
+          const u=(i-3)*length*.12;
+          const plant=frame(border,u,.025,s*.49,i*2.4);
+          for(let k=0;k<4;k++){
+            const leaf=frame(plant,0,0,0,k*TAU/4);
+            const h=.31+.1*sin(i*7+k*4);
+            face(point(leaf,0,0,0),point(leaf,-.125,h,.17),point(leaf,0,h+.06,.42),
+              finish(k%2?0x5f853e:0x346c44,mat.leaf),point(leaf,.125,h,.17),true);
+          }
+          if(i%2===0)dome(plant,0,.35,0,.155,.16,.155,(i+x)%3?0xe65536:0xffbd3a,5,1);
+        }
+      }
       for(const s of [-1,1]){
         const px=x+s*(w-.6)*.39,pz=z+s*(l-.6)*.39;
         wall(px,pz,.76,.75,1.19);
@@ -3287,21 +3526,43 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
       barrel(world,x,.52,z,.22,1.05,iron,10);
       dome(world,x,4.62,z,.31,.39,.31,0x1ffe097,12,5,true);
       barrel(world,x,4.98,z,.29,.14,teal,10);
+      tube([x,5.03,z],[x,5.38,z],.39,.045,iron,8);
+      for(const y of [1.09,4.25])tube([x,y-.055,z],[x,y+.055,z],.24,.24,bronze,6,false);
+      for(const s of [-1,1])box(world,x+s*.28,4.62,z,.051,.76,.061,iron);
       const u=x+(x<0?2.5:-2.5);
       wall(u,z,3.14,.67,.55,limestone);
       bevelBox(world,u,.55,z,3.27,.12,.81,wood,.03);
       bevelBox(world,u,.86,z+(z<0?-.32:.32),3.28,.52,.12,wood,.03);
+      for(const y of [.8,.98])box(world,u,y,z+(z<0?-.32:.32),3.28,.024,.14,iron);
+      for(const s of [-1,1])box(world,u+s*1.47,.64,z,.1,.87,.79,iron);
+    }
+  }
+  function memorial(x,z){
+    const t=frame(world,x,0,z,z>0?0:Math.PI),patina=finish(0x547168,mat.metal);
+    wall(x,z,2.6,2.6,1.35,trimStone);
+    wall(x,z,1.3,1.3,2.6,limestone,1.35);
+    for(const [y,w] of [[.17,2.68],[1.29,2.69],[1.51,1.65],[3.71,1.48],[3.92,1.72]])
+      bevelBox(t,0,y,0,w,.18,w,limestone,.035);
+    box(t,0,2.61,.68,.96,1.32,.08,bronze);
+    box(t,0,2.61,.74,.87,1.22,.05,patina);
+    for(let i=0;i<5;i++)box(t,0,2.37+i*.1,.774,i===4?.44:.59,.034,.02,0xe7c083);
+    dome(t,0,3.02,.79,.13,.13,.04,bronze,8,3,true);
+    // Cast portrait bust, with a folded collar and swept hair.
+    loft(t,[[4,.46,.31],[4.3,.63,.29],[4.51,.51,.28],[4.65,.19,.17],[4.89,.16,.14]],patina,12);
+    loft(t,[[4.73,.11,.1,.11],[4.9,.24,.22,.04],[5.15,.26,.23],[5.31,.19,.17],[5.36,0,0]],patina,12);
+    dome(t,0,5.21,-.04,.277,.21,.26,finish(0x354b43,mat.metal),10,4);
+    stone(t,0,4.98,.25,.054,.1,.064,patina);
+    for(const s of [-1,1]){
+      dome(t,s*.244,5,0,.044,.083,.056,patina,6,3,true);
+      box(t,s*.101,5.073,.218,.118,.037,.045,iron);
+      face(point(t,0,4.08,.34),point(t,s*.36,4.51,.28),point(t,s*.18,4.68,.19),bronze,null,true);
     }
   }
   function plazaCore() {
     bandstand();
     entrance();
     for(const [x,z] of fountains)fountain(x,z);
-    for(const [x,z] of sites.statues){
-      wall(x,z,2.6,2.6,1.35,trimStone);
-      wall(x,z,1.3,1.3,2.6,limestone,1.35);
-      stone(world,x,4.35,z,.82,.87,.78,bronze);
-    }
+    for(const [x,z] of sites.statues)memorial(x,z);
   }
   function plazaCover(){
     gardens();
@@ -3312,7 +3573,10 @@ const {terrainPasses,bannerLetters,lookout,jeepney,bandstandFloor,onGrass}=(()=>
   function tuft(x,y,z,h) {
     for(let j=0;j<9;j++){
       const u=x+rand(-h,h)*.5,v=z+rand(-h,h)*.5;
-      face([u-h*.1,y,v],[u+h*.1,y,v+.04],[u+rand(-.37,.37)*h,y+rand(.45,1.3)*h,v+.17],choose([0x99973d,0x808531,0xb8ab46,0x63702f]),null,true);
+      const sway=rand(-.37,.37)*h,bh=rand(.45,1.3)*h,col=choose([0x99973d,0x808531,0xb8ab46,0x63702f]);
+      const a=j*2.4+x*.7+z*.3,ca=cos(a),sa=sin(a),bw=h*.11;
+      const n=unit([-ca*.35,.92,-sa*.35]);
+      face([u+sa*bw,y,v-ca*bw],[u-sa*bw,y,v+ca*bw],[u+ca*(.2*h)-sa*sway*.5,y+bh,v+sa*(.2*h)+ca*sway*.5],col,null,true,[n,n,n]);
     }
   }
   function lookout() {
@@ -4643,6 +4907,26 @@ function floorAt(x,z,y=0){
   }
   return best;
 }
+function blockTop(x,z,pad,y,best=0){
+  // Keep falling players on top of solid blocks that move() let them pass above.
+  if(y<=0)return best;
+  const bot=y+.45;
+  const check=b=>{
+    const top=b.walkTop??b.h;
+    if(!b.tread&&top<=bot&&top>best+1e-6&&overlapsPoint(b,x,z,pad))best=top;
+  };
+  if(!spatial)for(const b of blocks)check(b);
+  else{
+    const x0=clamp(Math.floor((x-pad-cityBounds.left)/bucketSize),0,bCols-1);
+    const x1=clamp(Math.floor((x+pad-cityBounds.left)/bucketSize),0,bCols-1);
+    const z0=clamp(Math.floor((z-pad-cityBounds.top)/bucketSize),0,bRows-1);
+    const z1=clamp(Math.floor((z+pad-cityBounds.top)/bucketSize),0,bRows-1);
+    for(let gz=z0;gz<=z1;gz++)for(let gx=x0;gx<=x1;gx++){
+      for(const b of spatial[gz*bCols+gx])check(b);
+    }
+  }
+  return best;
+}
 function hitBlock(x,z,pad,y=0,baseY=y){
   const bot=baseY>0?baseY+.45:0,top=y>0?y+1.8:2;
   const hit=b=>{
@@ -5609,7 +5893,7 @@ function stepPlayer(dt) {
     else{
       mission.step+=move(p,dx,dz);
       const v=p.y>=1.14&&vehicleAt(p.x,p.z,.3);
-      const floor=p.deck?.height||(v?vehicleTop(v,p.x,p.z):floorAt(p.x,p.z,p.y));
+      const floor=p.deck?.height||blockTop(p.x,p.z,.39,p.y,v?vehicleTop(v,p.x,p.z):floorAt(p.x,p.z,p.y));
       const wasGrounded=!p.vel&&p.y>=floor&&p.y-floor<=.4;
       p.vel-=16*dt;
       if(p.vel>0&&hitBlock(p.x,p.z,.39,p.y+p.vel*dt,floor))p.vel=-16*dt;

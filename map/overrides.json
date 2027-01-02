@@ -1,0 +1,31 @@
+{
+  "buildings": {
+    "cathedral": {"way":53385500, "rect":[28.5,-129.5,24,76], "floors":1, "reason":"Align the nave with its four doors, side aisles and bell towers."},
+    "gonzaga-arcade": {"way":518831356, "rect":[14,92,16,12], "reason":"West bay of the shared block: preserve campaign spawn, starting cases and through aisle."},
+    "gonzaga-cafe": {"way":518831356, "rect":[38,92,16,12], "reason":"Separate middle bay with a west entrance."},
+    "gonzaga-hardware": {"way":518831356, "rect":[64,92,18,12], "reason":"Separate east bay with a north-south passage."},
+    "bdo-gonzaga": {"way":159447329, "rect":[-26,89,18,12], "reason":"Keep east exit clear of the Araneta junction."},
+    "gonzaga-ancestral": {"way":159447312, "rect":[118,-48,18,14], "floors":2, "reason":"Inset from the angled Gatuslao frontage."},
+    "bays-center": {"way":53441466, "rect":[-132,-24,24,22], "floors":2, "reason":"Inset the angled site for the two accessible entrances."},
+    "central-market": {"way":53417513, "rect":[148,141,46,32], "floors":1, "reason":"Represent the central hall only, leaving four walkable approaches."},
+    "lopues-araneta": {"way":518831347, "rect":[14,178,42,22], "reason":"Square the shop to the existing stair and door axes."}
+  },
+  "frontages": [
+    {"way":159447303, "edge":[-55.8,-82,-40.2,-81.6], "depth":16, "floors":2, "color":"e5bf90"},
+    {"way":159447252, "edge":[-35.1,-96,6,-89.6], "depth":46, "floors":2, "color":"e7d6b4"},
+    {"way":159447302, "nodes":[1715675673,1715675668], "depth":30, "floors":3, "color":"81baba"},
+    {"way":518831365, "edge":[105.5,-75.7,132,-74.9], "depth":53, "color":"f4bc79"},
+    {"way":831687486, "edge":[106.1,-37.1,105.7,-18.6], "depth":25, "floors":3, "color":"c7c2a8"},
+    {"way":516385263, "edge":[110,-6.7,109.9,11.1], "depth":26, "color":"c7ab8d"},
+    {"way":518831368, "nodes":[5060239723,5060239018], "depth":53, "color":"c87856"},
+    {"way":159447307, "edge":[117.7,56.7,118,77.5], "depth":18, "floors":2, "color":"ddd196"},
+    {"way":519320016, "edge":[-36.5,81,-103,78.5], "depth":34, "color":"f5d097"},
+    {"way":53441472, "edge":[-125.1,84,-181,81], "depth":61, "color":"b7c7bc"},
+    {"way":159447310, "edge":[-122.6,82,-114.9,49.8], "depth":20, "floors":2, "color":"b37048"},
+    {"way":1163801941, "edge":[-112,43,-109.7,31], "depth":10, "floors":2, "color":"c99a76"},
+    {"way":1163801948, "edge":[-118,28,-116,1], "depth":14, "floors":3, "color":"9bb9ae"},
+    {"way":1163801940, "edge":[-110,21,-103.2,6.6], "depth":5, "floors":1, "color":"e1a851"},
+    {"way":1163801939, "edge":[-108,-11,-105.3,-23.1], "depth":9, "floors":1, "color":"f6d3a3"},
+    {"way":1163801947, "nodes":[10823644677,10823644678], "depth":11, "floors":2, "color":"be7854"}
+  ]
+}

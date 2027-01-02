@@ -485,6 +485,26 @@ function floorAt(x,z,y=0){
   }
   return best;
 }
+function blockTop(x,z,pad,y,best=0){
+  // Keep falling players on top of solid blocks that move() let them pass above.
+  if(y<=0)return best;
+  const bot=y+.45;
+  const check=b=>{
+    const top=b.walkTop??b.h;
+    if(!b.tread&&top<=bot&&top>best+1e-6&&overlapsPoint(b,x,z,pad))best=top;
+  };
+  if(!spatial)for(const b of blocks)check(b);
+  else{
+    const x0=clamp(Math.floor((x-pad-cityBounds.left)/bucketSize),0,bCols-1);
+    const x1=clamp(Math.floor((x+pad-cityBounds.left)/bucketSize),0,bCols-1);
+    const z0=clamp(Math.floor((z-pad-cityBounds.top)/bucketSize),0,bRows-1);
+    const z1=clamp(Math.floor((z+pad-cityBounds.top)/bucketSize),0,bRows-1);
+    for(let gz=z0;gz<=z1;gz++)for(let gx=x0;gx<=x1;gx++){
+      for(const b of spatial[gz*bCols+gx])check(b);
+    }
+  }
+  return best;
+}
 function hitBlock(x,z,pad,y=0,baseY=y){
   const bot=baseY>0?baseY+.45:0,top=y>0?y+1.8:2;
   const hit=b=>{
@@ -1451,7 +1471,7 @@ function stepPlayer(dt) {
     else{
       mission.step+=move(p,dx,dz);
       const v=p.y>=1.14&&vehicleAt(p.x,p.z,.3);
-      const floor=p.deck?.height||(v?vehicleTop(v,p.x,p.z):floorAt(p.x,p.z,p.y));
+      const floor=p.deck?.height||blockTop(p.x,p.z,.39,p.y,v?vehicleTop(v,p.x,p.z):floorAt(p.x,p.z,p.y));
       const wasGrounded=!p.vel&&p.y>=floor&&p.y-floor<=.4;
       p.vel-=16*dt;
       if(p.vel>0&&hitBlock(p.x,p.z,.39,p.y+p.vel*dt,floor))p.vel=-16*dt;
